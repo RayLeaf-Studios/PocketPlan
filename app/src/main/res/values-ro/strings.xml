@@ -9,11 +9,9 @@
     <string name="aboutMailAdress" translatable="false">rayleaf.studios@gmail.com</string>
     <string name="aboutSourcecode">Codul de sursă</string>
     <string name="aboutSrcLink" translatable="false">https://github.com/RayLeaf-Studios/PocketPlan</string>
-    <string name="aboutSponsorLink" translatable="false">https://paypal.me/rayleaf</string>
     <string name="aboutStudioName" translatable="false">RayLeaf Studios</string>
     <string name="aboutVersion">Versiunea</string>
     <string name="aboutViewOnGithub">Vezi pe GitHub</string>
-    <string name="aboutSupportThisProject">PocketPlan nu are reclame și, prin urmare, nu generează niciun venit. Dacă doriți să susțineți dezvoltarea acestui proiect, luați în considerare donația prin următorul link.</string>
 
 <!--    birthdays-->
     <string name="birthdayAgeUnknown">Niciun an salvat</string>
@@ -362,7 +360,6 @@
     <string name="show_advanced_backup_options">Afișați opțiunile avansate de backup</string>
     <string name="settingsNotesEqualSize">Notițe de dimensiuni egale</string>
     <string name="settingsNotesSortFoldersTop">Sortează dosarele în partea de sus</string>
-    <string name="aboutSupportThis">Susțineți acest proiect</string>
     <string name="birthdayDialogDeleteTitle">Șterge ziua de naștere?</string>
 
 </resources>
