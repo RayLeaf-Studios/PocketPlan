@@ -123,6 +123,12 @@ class SyncedList(
     val unsyncedAdds: LinkedHashSet<String> = LinkedHashSet(),
 ) {
 
+    /** Whether something was changed on this device that the server has not acknowledged yet. */
+    fun hasChanges() = dirtyItems.isNotEmpty() || nameDirty || categoryOrderDirty
+
+    /** Whether a sync after [event] would neither fetch nor send anything. */
+    fun isUpToDate(event: ListEvent.Changed) = event.cursor != null && event.cursor == cursor && !hasChanges()
+
     fun allTimestamps(): Sequence<Hlc> =
         sequenceOf(name.hlc) + listOfNotNull(categoryOrder?.hlc).asSequence() +
             items.values.asSequence().flatMap { it.timestamps() }

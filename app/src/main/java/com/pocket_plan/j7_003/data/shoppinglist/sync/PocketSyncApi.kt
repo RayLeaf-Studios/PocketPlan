@@ -36,6 +36,16 @@ class PocketSyncApi(private val baseUrl: String, private val token: String?) {
     fun deleteList(listId: String): Result<Unit> =
         request("DELETE", listPath(listId), null) { }
 
+    /** The events about a list. Nothing is sent before they are read. */
+    fun listEvents(listId: String) = ListEventStream {
+        open("GET", listPath(listId) + "/events", EVENTS_READ_TIMEOUT_MS).apply {
+            // errors are JSON; the server answers 406 instead of 404 to a client that does not accept it
+            setRequestProperty("Accept", "text/event-stream, application/json")
+            // a compressed stream may hold events back until there is enough to compress
+            setRequestProperty("Accept-Encoding", "identity")
+        }
+    }
+
     private fun listPath(listId: String) = "/api/v2/lists/$listId"
 
     private fun parseSync(text: String): SyncResponse =
@@ -45,14 +55,8 @@ class PocketSyncApi(private val baseUrl: String, private val token: String?) {
         var connection: HttpURLConnection? = null
 
         return try {
-            connection = (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
-                requestMethod = method
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                useCaches = false
-                setRequestProperty("Accept", "application/json")
-                if (token != null) setRequestProperty("Authorization", "Bearer $token")
-            }
+            connection = open(method, path, READ_TIMEOUT_MS)
+            connection.setRequestProperty("Accept", "application/json")
 
             if (body != null) {
                 val bytes = gson.toJson(body).toByteArray(Charsets.UTF_8)
@@ -63,17 +67,16 @@ class PocketSyncApi(private val baseUrl: String, private val token: String?) {
             }
 
             val status = connection.responseCode
-            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
 
             if (status in 200..299) {
+                val text = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 try {
                     Result.Success(status, parse(text))
                 } catch (e: Exception) {
                     Result.InvalidResponse(e)
                 }
             } else {
-                Result.Failure(status, runCatching { gson.fromJson(text, ErrorDto::class.java) }.getOrNull())
+                Result.Failure(status, connection.readError())
             }
         } catch (e: HttpRetryException) {
             // some HttpURLConnection implementations throw this for a 401 to a streamed request
@@ -88,9 +91,22 @@ class PocketSyncApi(private val baseUrl: String, private val token: String?) {
         }
     }
 
+    /** Prepares a request. It is sent once its body or its answer is accessed. */
+    private fun open(method: String, path: String, readTimeoutMs: Int): HttpURLConnection =
+        (URL(baseUrl + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = readTimeoutMs
+            useCaches = false
+            if (token != null) setRequestProperty("Authorization", "Bearer $token")
+        }
+
     companion object {
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 20_000
+
+        /** The server sends a heartbeat every 25 seconds. After a longer silence the connection is dead. */
+        private const val EVENTS_READ_TIMEOUT_MS = 60_000
 
         private val gson = Gson()
 
@@ -112,3 +128,9 @@ class PocketSyncApi(private val baseUrl: String, private val token: String?) {
         }
     }
 }
+
+/** The body of a failed request, or `null` if there is none that can be read. */
+internal fun HttpURLConnection.readError(): ErrorDto? = runCatching {
+    val text = errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+    Gson().fromJson(text, ErrorDto::class.java)
+}.getOrNull()

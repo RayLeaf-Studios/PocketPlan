@@ -138,6 +138,7 @@ class MultiShoppingFr : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        ShoppingSync.setShownList(activeShoppingFr.shoppingListInstance)
         ShoppingSync.setShoppingScreenVisible(true)
     }
 
@@ -294,6 +295,7 @@ class MultiShoppingFr : Fragment() {
                 }
                 currentpos = position
                 activeShoppingFr = shoppingFragments[position]
+                ShoppingSync.setShownList(activeShoppingFr.shoppingListInstance)
                 activeShoppingFr.query = null
                 activeDeletedItems = deletedItems[position]
                 myActivity.myBtnAdd.visibility = View.VISIBLE

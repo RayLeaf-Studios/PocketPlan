@@ -15,16 +15,19 @@ import java.util.concurrent.Executors
  * Syncs shopping lists with a PocketSync server (see SYNC_PROTOCOL.md in the PocketSync repository).
  *
  * Every local change is applied to the local list right away and recorded in the synced state when the
- * list is saved. A sync is started shortly after a change, when the shopping screen is opened, and
- * periodically while it is visible. A sync sends what changed locally and merges what the server
- * returns, so nothing ever waits for the network.
+ * list is saved. A sync is started shortly after a change, when the shopping screen is opened, when the
+ * server reports a change of the list that is shown, and periodically while the screen is visible. A sync
+ * sends what changed locally and merges what the server returns, so nothing ever waits for the network.
  *
- * All state is touched on the main thread only; only the HTTP calls run on a background thread.
+ * All state is touched on the main thread only; only the HTTP calls run on background threads.
  */
 object ShoppingSync {
     private const val TAG = "PocketSync"
     private const val DEBOUNCE_MS = 1_500L
     private const val POLL_INTERVAL_MS = 30_000L
+
+    /** A list whose changes the server reports is still synced now and then: with every second poll. */
+    private const val LIVE_POLL_RATE = 2
     private const val RETRY_DELAY_MS = 1_000L
     private const val MAX_ATTEMPTS = 3
     private const val UI_BUSY_TIMEOUT_MS = 10_000L
@@ -62,9 +65,14 @@ object ShoppingSync {
 
     private val inFlight = HashSet<String>()
     private val syncAgain = HashSet<String>()
+
+    /** Changes the server reported while a sync of the list was under way, which may already cover them. */
+    private val reportedDuringSync = HashMap<String, ListEvent.Changed>()
     private val scheduled = HashMap<String, Runnable>()
     private val pendingProjection = LinkedHashSet<String>()
     private var screenVisible = false
+    private var shownList: ShoppingList? = null
+    private var pollCount = 0
     private var uiBusySince = 0L
     private var unauthorizedShown = false
     private var applyingRemoteName = false
@@ -75,9 +83,11 @@ object ShoppingSync {
     private var batchDepth = 0
     private val batchLists = ArrayList<ShoppingList>()
 
+    private val watcher = ListWatcher(deliver = { mainHandler.post(it) }, onEvent = ::onListEvent)
+
     private val pollRunnable = Runnable {
         if (screenVisible) {
-            syncAll()
+            poll()
             schedulePoll()
         }
     }
@@ -115,6 +125,7 @@ object ShoppingSync {
         persist()
         wrapper.save()
         if (screenVisible) schedulePoll()
+        updateWatch()
     }
 
     /** Stops syncing and drops the loaded state, e.g. while a backup replaces the save files. */
@@ -130,12 +141,14 @@ object ShoppingSync {
 
     private fun reset() {
         generation++
+        watcher.stop()
         sharing = null
         scheduled.values.forEach(mainHandler::removeCallbacks)
         scheduled.clear()
         mainHandler.removeCallbacks(pollRunnable)
         inFlight.clear()
         syncAgain.clear()
+        reportedDuringSync.clear()
         pendingProjection.clear()
         lists.clear()
     }
@@ -143,6 +156,7 @@ object ShoppingSync {
     /** Called by the shopping screen when it becomes visible or hidden. */
     fun setShoppingScreenVisible(visible: Boolean) {
         screenVisible = visible
+        updateWatch()
         if (visible) {
             syncAll()
             schedulePoll()
@@ -151,6 +165,20 @@ object ShoppingSync {
             // send what is waiting for its debounce now, the app may be left
             scheduled.keys.toList().forEach { sync(it, userInitiated = false) }
         }
+    }
+
+    /** Called by the shopping screen with the list whose tab is selected. */
+    fun setShownList(list: ShoppingList) {
+        shownList = list
+        updateWatch()
+    }
+
+    /** Listens to the changes of the list that is on the screen, if it is synced, and to no other. */
+    private fun updateWatch() {
+        val listId = shownList?.takeIf { screenVisible }?.let(::stateOf)?.listId
+        val api = api()
+        if (listId == null || api == null) return watcher.stop()
+        watcher.watch(listId) { api.listEvents(listId) }
     }
 
     /**
@@ -344,10 +372,8 @@ object ShoppingSync {
 
                     persist()
                     if (applied.contentChanged || reconciled.duplicates) projectAndNotify(state)
-                    if (state.dirtyItems.isNotEmpty() || state.nameDirty || state.categoryOrderDirty) {
-                        scheduleSync(state.listId)
-                    }
-                    listener?.onSyncStateChanged()
+                    if (state.hasChanges()) scheduleSync(state.listId)
+                    notifySyncStateChanged()
                     onDone(state.listId)
                 }
 
@@ -421,7 +447,7 @@ object ShoppingSync {
                     persist()
                     wrapper.save()
 
-                    listener?.onSyncStateChanged()
+                    notifySyncStateChanged()
                     onDone(localName)
                 }
 
@@ -501,6 +527,29 @@ object ShoppingSync {
     // ---------------------------------------------------------------------------------------------
     // Syncing
 
+    /** The server reported something about a list. That is only a hint to sync it. */
+    private fun onListEvent(listId: String, event: ListEvent) {
+        val state = lists[listId] ?: return
+
+        if (event is ListEvent.Changed) {
+            if (listId in inFlight) {
+                // often the change that is just being sent: compare once the answer is there
+                reportedDuringSync[listId] = event
+                return
+            }
+            if (state.isUpToDate(event)) return
+        }
+        sync(listId, userInitiated = false)
+    }
+
+    private fun poll() {
+        pollCount++
+        val live = watcher.liveListId.takeIf { pollCount % LIVE_POLL_RATE != 0 }
+        lists.values
+            .filter { it.listId != live || it.hasChanges() }
+            .forEach { sync(it.listId, userInitiated = false) }
+    }
+
     private fun sync(listId: String, userInitiated: Boolean, attempt: Int = 1) {
         val state = lists[listId] ?: return
         val api = api() ?: run {
@@ -559,7 +608,9 @@ object ShoppingSync {
                 }
             }
 
-            if (again && !startedAnother) sync(listId, userInitiated = false)
+            if (startedAnother) return@execute
+            val missed = reportedDuringSync.remove(listId)?.let { !state.isUpToDate(it) } ?: false
+            if (again || missed) sync(listId, userInitiated = false)
         }
     }
 
@@ -856,7 +907,14 @@ object ShoppingSync {
         cancelScheduled(state.listId)
         pendingProjection.remove(state.listId)
         syncAgain.remove(state.listId)
+        reportedDuringSync.remove(state.listId)
         persist()
+        notifySyncStateChanged()
+    }
+
+    /** Lists were added to or removed from the synced ones. */
+    private fun notifySyncStateChanged() {
+        updateWatch()
         listener?.onSyncStateChanged()
     }
 
