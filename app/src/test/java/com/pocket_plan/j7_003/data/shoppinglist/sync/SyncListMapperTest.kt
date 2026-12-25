@@ -1,7 +1,10 @@
 package com.pocket_plan.j7_003.data.shoppinglist.sync
 
+import com.pocket_plan.j7_003.data.settings.SettingId
+import com.pocket_plan.j7_003.data.settings.SettingsManager
 import com.pocket_plan.j7_003.data.shoppinglist.ShoppingItem
 import com.pocket_plan.j7_003.data.shoppinglist.ShoppingList
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -27,6 +30,20 @@ class SyncListMapperTest {
     private fun ShoppingList.items(): List<ShoppingItem> = flatMap { it.second.drop(1) }
 
     private fun SyncedList.byName(name: String) = items.values.single { it.name.value == name }
+
+    private fun set(setting: SettingId, value: Boolean) {
+        SettingsManager.settings[setting.name] = value
+    }
+
+    /** Another device checks or unchecks an item, and this one shows it. */
+    private fun checkRemotely(state: SyncedList, list: ShoppingList, name: String, checked: Boolean) {
+        val item = state.byName(name)
+        state.items[item.id] = item.copy(checked = SyncField(checked, stamp()))
+        SyncListMapper.project(state, list)
+    }
+
+    @After
+    fun resetSettings() = SettingsManager.settings.clear()
 
     // --- clock ---------------------------------------------------------------------------------
 
@@ -266,6 +283,98 @@ class SyncListMapperTest {
 
         assertFalse(list.isTagExpanded("Km"))
         assertEquals(listOf("Butter", "Eggs"), list.items().map { it.name })
+    }
+
+    @Test
+    fun `a category completed elsewhere collapses only if this device is set to`() {
+        listOf(true, false).forEach { collapse ->
+            set(SettingId.COLLAPSE_CHECKED_SUBLISTS, collapse)
+            val list = listOf(item("Butter"), item("Eggs"), item("Apples", tag = "Ob"))
+            val state = shared(list)
+
+            checkRemotely(state, list, "Butter", true)
+            assertTrue("not complete yet", list.isTagExpanded("Km"))
+
+            checkRemotely(state, list, "Eggs", true)
+            assertEquals(!collapse, list.isTagExpanded("Km"))
+            assertTrue("other categories stay as they are", list.isTagExpanded("Ob"))
+        }
+    }
+
+    @Test
+    fun `a category is complete as well once its last unchecked item is deleted elsewhere`() {
+        val list = listOf(item("Butter", checked = true), item("Eggs"))
+        val state = shared(list)
+        val eggs = state.byName("Eggs")
+        state.items[eggs.id] = eggs.copy(deleted = SyncField(true, stamp()))
+
+        SyncListMapper.project(state, list)
+
+        assertFalse(list.isTagExpanded("Km"))
+    }
+
+    @Test
+    fun `a completed category the user expanded again stays expanded`() {
+        val list = listOf(item("Butter"), item("Apples", tag = "Ob"))
+        val state = shared(list)
+        checkRemotely(state, list, "Butter", true)
+        list.flipExpansionState("Km")
+
+        checkRemotely(state, list, "Apples", true)
+
+        assertTrue(list.isTagExpanded("Km"))
+        assertFalse(list.isTagExpanded("Ob"))
+    }
+
+    @Test
+    fun `a completed category that is reopened elsewhere expands`() {
+        val list = listOf(item("Butter"), item("Apples", tag = "Ob"))
+        val state = shared(list)
+        checkRemotely(state, list, "Butter", true)
+
+        checkRemotely(state, list, "Butter", false)
+
+        assertTrue(list.isTagExpanded("Km"))
+    }
+
+    @Test
+    fun `changes from elsewhere never expand a second category if only one may be`() {
+        set(SettingId.EXPAND_ONE_CATEGORY, true)
+        val list = listOf(item("Butter", checked = true), item("Apples", tag = "Ob"), item("Bread", tag = "Bw"))
+        val state = shared(list)
+        list.collapseAllTags()
+        list.flipExpansionState("Ob")
+
+        checkRemotely(state, list, "Butter", false)
+        assertEquals(listOf("Ob"), list.map { it.first }.filter(list::isTagExpanded))
+
+        // once the expanded one is completed and collapses, there is room for another one
+        checkRemotely(state, list, "Butter", true)
+        checkRemotely(state, list, "Apples", true)
+        checkRemotely(state, list, "Butter", false)
+        assertEquals(listOf("Km"), list.map { it.first }.filter(list::isTagExpanded))
+    }
+
+    @Test
+    fun `completed categories of a joined list start collapsed`() {
+        val state = shared(listOf(item("Butter", checked = true), item("Apples", tag = "Ob")))
+        val joined = ShoppingList()
+
+        SyncListMapper.project(state, joined)
+
+        assertFalse(joined.isTagExpanded("Km"))
+        assertTrue(joined.isTagExpanded("Ob"))
+    }
+
+    @Test
+    fun `the expansion state is not synced`() {
+        val list = listOf(item("Butter"), item("Apples", tag = "Ob"))
+        val state = shared(list)
+
+        list.collapseAllTags()
+        assertFalse(SyncListMapper.reconcile(state, list, stamp).changed)
+        list.expandAllTags()
+        assertFalse(SyncListMapper.reconcile(state, list, stamp).changed)
     }
 
     @Test

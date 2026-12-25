@@ -120,13 +120,18 @@ object SyncListMapper {
 
     /**
      * Shows [state] in the local [list]. Item objects are reused by id, so references held by the UI
-     * (undo queue, open edit dialog) stay valid, and markers keep the expansion state of their category.
+     * (undo queue, open edit dialog) stay valid.
+     *
+     * Which categories are expanded is not synced. Every category keeps its expansion state, except that
+     * completing or reopening it on another device has the effect the settings of this device give it.
      */
     fun project(state: SyncedList, list: ShoppingList) {
         val existingItems = HashMap<String, ShoppingItem>()
         val markers = LinkedHashMap<String, ShoppingItem>()
+        val completedBefore = HashSet<String>()
         list.forEach { category ->
             category.second.firstOrNull()?.let { markers.putIfAbsent(category.first, it) }
+            if (list.areAllChecked(category.first)) completedBefore.add(category.first)
             category.second.drop(1).forEach { item -> item.id?.let { existingItems.putIfAbsent(it, item) } }
         }
 
@@ -137,13 +142,33 @@ object SyncListMapper {
         val categories = LinkedHashMap<String, ArrayList<ShoppingItem>>()
         markers.forEach { (tag, marker) -> if (tag in visible) categories[tag] = arrayListOf(marker) }
 
+        val completed = visible.filterValues { items -> items.all { it.checked.value } }.keys
+        val collapseCompleted = SettingsManager.getSetting(SettingId.COLLAPSE_CHECKED_SUBLISTS) as Boolean
         val expandOne = SettingsManager.getSetting(SettingId.EXPAND_ONE_CATEGORY) as Boolean
+
+        if (collapseCompleted) {
+            categories.forEach { (tag, items) ->
+                if (tag in completed && tag !in completedBefore) items[0].checked = false
+            }
+        }
+
         var somethingExpanded = categories.values.any { it[0].checked }
+
+        if (collapseCompleted) {
+            categories.forEach { (tag, items) ->
+                val reopened = tag in completedBefore && tag !in completed
+                if (reopened && !(expandOne && somethingExpanded)) {
+                    items[0].checked = true
+                    somethingExpanded = true
+                }
+            }
+        }
+
         var nextPosition = (markers.values.mapNotNull { it.amount?.toIntOrNull() }.maxOrNull() ?: -1) + 1
 
         visible.keys.sortedBy { ShoppingCategories.sortKey(it) }.forEach { tag ->
             if (tag !in categories) {
-                val expanded = !(expandOne && somethingExpanded)
+                val expanded = !(expandOne && somethingExpanded) && !(collapseCompleted && tag in completed)
                 somethingExpanded = somethingExpanded || expanded
                 categories[tag] = arrayListOf(ShoppingItem(tag, expanded, (nextPosition++).toString()))
             }
