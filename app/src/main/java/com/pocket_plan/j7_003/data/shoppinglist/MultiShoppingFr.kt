@@ -1,9 +1,15 @@
 package com.pocket_plan.j7_003.data.shoppinglist
 
 import android.annotation.SuppressLint
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputFilter
+import android.text.InputType
 import android.text.TextWatcher
 import android.view.*
 import android.view.animation.AnimationUtils
@@ -21,8 +27,12 @@ import com.pocket_plan.j7_003.R
 import com.pocket_plan.j7_003.data.fragmenttags.FT
 import com.pocket_plan.j7_003.data.settings.SettingId
 import com.pocket_plan.j7_003.data.settings.SettingsManager
+import com.pocket_plan.j7_003.data.shoppinglist.sync.ShoppingSync
+import com.pocket_plan.j7_003.data.shoppinglist.sync.SyncMessages
 import com.pocket_plan.j7_003.databinding.DialogAddItemBinding
 import com.pocket_plan.j7_003.databinding.DialogAddShoppingListBinding
+import com.pocket_plan.j7_003.databinding.DialogDeleteSyncedListBinding
+import com.pocket_plan.j7_003.databinding.DialogShareCodeBinding
 import com.pocket_plan.j7_003.databinding.FragmentMultiShoppingBinding
 import com.pocket_plan.j7_003.databinding.TitleDialogBinding
 import java.util.Collections
@@ -44,6 +54,10 @@ class MultiShoppingFr : Fragment() {
     var editing: Boolean = false
     var editTag: String = ""
     var editPos: Int = 0
+
+    //the item the edit dialog was opened for, found again by identity when saving, as the sync
+    //may have moved it in the meantime
+    private var editItem: ShoppingItem? = null
 
     var deletedItems = ArrayList<ArrayDeque<ShoppingItem?>>()
     var activeDeletedItems = ArrayDeque<ShoppingItem?>()
@@ -117,8 +131,63 @@ class MultiShoppingFr : Fragment() {
         }
         tabLayout.addOnTabSelectedListener(onTabSelectedListener)
         updateTabs()
+
+        ShoppingSync.listener = syncListener
         return fragmentMultiShoppingBinding.root
     }
+
+    override fun onResume() {
+        super.onResume()
+        ShoppingSync.setShoppingScreenVisible(true)
+    }
+
+    override fun onPause() {
+        ShoppingSync.setShoppingScreenVisible(false)
+        super.onPause()
+    }
+
+    override fun onDestroyView() {
+        if (ShoppingSync.listener === syncListener) ShoppingSync.listener = null
+        super.onDestroyView()
+    }
+
+    /**
+     * Shows what the sync changed.
+     */
+    private val syncListener = object : ShoppingSync.Listener {
+        override fun onListContentChanged(list: ShoppingList) {
+            shoppingFragments.firstOrNull { it.shoppingListInstance === list }?.refreshFromSync()
+            refreshMenuAfterSync()
+        }
+
+        override fun onListRenamed(oldName: String, newName: String) {
+            val index = MainActivity.shoppingListWrapper.indexOfFirst { it.first == newName }
+            if (index == -1) return
+            val list = MainActivity.shoppingListWrapper[index].second
+            shoppingFragments.firstOrNull { it.shoppingListInstance === list }?.shoppingListName = newName
+            tabLayout.getTabAt(index)?.text = newName
+        }
+
+        override fun onSyncStateChanged() {
+            refreshMenuAfterSync()
+        }
+
+        override fun onMessage(message: ShoppingSync.Message, listName: String?) {
+            val context = context ?: return
+            Toast.makeText(context, SyncMessages.text(context, message, listName), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun refreshMenuAfterSync() {
+        if (::myMenu.isInitialized && view != null && !searching) updateShoppingMenu()
+    }
+
+    /**
+     * The name of the list that is shown, looked up by identity, as the sync may rename lists.
+     */
+    private fun activeListName(): String =
+        MainActivity.shoppingListWrapper.nameOf(activeShoppingFr.shoppingListInstance)
+            ?: activeShoppingFr.shoppingListName
 
     private fun updateTabs() {
         if (MainActivity.shoppingListWrapper.size == 1) {
@@ -310,19 +379,7 @@ class MultiShoppingFr : Fragment() {
                 return@setOnClickListener
             }
 
-            val newFr = createShoppingFrInstance(
-                newName,
-                MainActivity.shoppingListWrapper.getListByName(newName)!!
-            )
-            shoppingFragments.add(newFr)
-
-            deletedItems.add(ArrayDeque())
-
-            tabLayout.addTab(tabLayout.newTab().setText(newName))
-            tabLayout.visibility = View.VISIBLE
-
-            shoppingPager.adapter = ScreenSlidePagerAdapter(myActivity)
-            shoppingPager.currentItem = MainActivity.shoppingListWrapper.size - 1
+            addTabForList(newName)
             myAlertDialog?.dismiss()
         }
 
@@ -330,6 +387,160 @@ class MultiShoppingFr : Fragment() {
         cancelBtn.setOnClickListener { myAlertDialog?.dismiss() }
 
         dialogAddShoppingListBinding.etAddShoppingList.requestFocus()
+    }
+
+    /**
+     * Shows a list that was just added to the wrapper in a new tab and selects it.
+     */
+    private fun addTabForList(name: String) {
+        val list = MainActivity.shoppingListWrapper.getListByName(name) ?: return
+        //keep the undo queues aligned with the lists, also if the tabs are rebuilt later
+        deletedItems.add(ArrayDeque())
+        if (view == null) return
+
+        shoppingFragments.add(createShoppingFrInstance(name, list))
+        tabLayout.addTab(tabLayout.newTab().setText(name))
+        tabLayout.visibility = View.VISIBLE
+
+        shoppingPager.adapter = ScreenSlidePagerAdapter(myActivity)
+        shoppingPager.currentItem = MainActivity.shoppingListWrapper.size - 1
+    }
+
+    /**
+     * Removes the list of the given fragment from this device.
+     */
+    private fun removeList(fragment: ShoppingFr) {
+        val list = fragment.shoppingListInstance
+        val removedPos = MainActivity.shoppingListWrapper.indexOfFirst { it.second === list }
+        if (removedPos == -1) return
+
+        //keep the undo queue of the shown list, it may not be the removed one
+        if (currentpos in deletedItems.indices) deletedItems[currentpos] = activeDeletedItems
+
+        MainActivity.shoppingListWrapper.remove(MainActivity.shoppingListWrapper[removedPos].first)
+        shoppingFragments.remove(fragment)
+        //remove the undo queue of the deleted list to keep the queues aligned
+        //with the tabs, and invalidate the current position so the page change
+        //callback cannot flush the removed queue into another list's slot
+        if (removedPos < deletedItems.size) deletedItems.removeAt(removedPos)
+        activeDeletedItems = ArrayDeque()
+        currentpos = -1
+        if (view == null) return
+
+        shoppingPager.adapter = ScreenSlidePagerAdapter(myActivity)
+        //This automatically selects the tab left of the deleted tab
+        tabLayout.removeTabAt(removedPos)
+        if (MainActivity.shoppingListWrapper.size == 1) {
+            tabLayout.visibility = View.GONE
+        }
+    }
+
+    /**
+     * A shared list can be deleted only on this device or on the server, for everyone.
+     */
+    private fun dialogDeleteSyncedList() {
+        val fragment = activeShoppingFr
+        val binding = DialogDeleteSyncedListBinding.inflate(layoutInflater)
+        val builder = AlertDialog.Builder(myActivity).setView(binding.root)
+        val titleDialogBinding = TitleDialogBinding.inflate(layoutInflater)
+        titleDialogBinding.tvDialogTitle.text = getString(R.string.shoppingDialogDeleteTitle)
+        builder.setCustomTitle(titleDialogBinding.root)
+        val dialog = builder.create()
+
+        binding.btnDeleteOnlyHere.setOnClickListener {
+            dialog.dismiss()
+            removeList(fragment)
+            if (view != null) updateShoppingMenu()
+        }
+        binding.btnDeleteForEveryone.setOnClickListener {
+            binding.btnDeleteForEveryone.isEnabled = false
+            binding.btnDeleteOnlyHere.isEnabled = false
+            val name = MainActivity.shoppingListWrapper.nameOf(fragment.shoppingListInstance)
+                ?: return@setOnClickListener dialog.dismiss()
+            ShoppingSync.deleteForEveryone(name) { deleted ->
+                dialog.dismiss()
+                if (deleted) {
+                    removeList(fragment)
+                    if (view != null) updateShoppingMenu()
+                }
+            }
+        }
+        binding.btnDeleteSyncedCancel.setOnClickListener { dialog.dismiss() }
+        dialog.show()
+    }
+
+    private fun dialogShareCode(listName: String, code: String) {
+        val binding = DialogShareCodeBinding.inflate(layoutInflater)
+        val builder = AlertDialog.Builder(myActivity).setView(binding.root)
+        val titleDialogBinding = TitleDialogBinding.inflate(layoutInflater)
+        titleDialogBinding.tvDialogTitle.text = getString(R.string.shoppingDialogShareCodeTitle)
+        builder.setCustomTitle(titleDialogBinding.root)
+        val dialog = builder.create()
+
+        binding.tvShareCode.text = code
+        binding.btnCopyShareCode.setOnClickListener {
+            val clipboard = myActivity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(
+                ClipData.newPlainText(getString(R.string.shoppingDialogShareCodeTitle), code)
+            )
+            //Android 13 and later confirm copying on their own
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                Toast.makeText(myActivity, R.string.shoppingShareCodeCopied, Toast.LENGTH_SHORT).show()
+            }
+        }
+        binding.btnSendShareCode.setOnClickListener {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, getString(R.string.shoppingShareCodeText, listName, code))
+            }
+            startActivity(Intent.createChooser(sendIntent, null))
+            dialog.dismiss()
+        }
+        dialog.show()
+    }
+
+    private fun dialogJoinList() {
+        //same layout as the dialog to add a list, with an input fitting a share code
+        val binding = DialogAddShoppingListBinding.inflate(layoutInflater)
+        val builder = AlertDialog.Builder(myActivity).setView(binding.root)
+        val titleDialogBinding = TitleDialogBinding.inflate(layoutInflater)
+        titleDialogBinding.tvDialogTitle.text = getString(R.string.shoppingDialogJoinTitle)
+        builder.setCustomTitle(titleDialogBinding.root)
+        val dialog = builder.create()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+        dialog.show()
+
+        val etCode = binding.etAddShoppingList
+        etCode.filters = arrayOf(InputFilter.LengthFilter(500))
+        etCode.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        etCode.hint = getString(R.string.shoppingJoinCodeHint)
+        binding.btnAddShoppingList.text = getString(R.string.shoppingJoinButton)
+
+        binding.btnAddShoppingList.setOnClickListener {
+            binding.btnAddShoppingList.isEnabled = false
+            ShoppingSync.join(etCode.text.toString()) { localName ->
+                binding.btnAddShoppingList.isEnabled = true
+                if (localName == null) {
+                    etCode.startAnimation(AnimationUtils.loadAnimation(myActivity, R.anim.shake))
+                    return@join
+                }
+                dialog.dismiss()
+                addTabForList(localName)
+            }
+        }
+        binding.btnCancelShoppingList.setOnClickListener { dialog.dismiss() }
+        etCode.requestFocus()
+    }
+
+    private fun shareActiveList() {
+        val fragment = activeShoppingFr
+        ShoppingSync.share(activeListName()) { code ->
+            if (code == null || view == null) return@share
+            updateShoppingMenu()
+            val name = MainActivity.shoppingListWrapper.nameOf(fragment.shoppingListInstance)
+                ?: return@share
+            dialogShareCode(name, code)
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -340,25 +551,35 @@ class MultiShoppingFr : Fragment() {
 
         when (item.itemId) {
             R.id.item_shopping_delete_list -> {
-                val titleId = R.string.shoppingDialogDeleteTitle
-                val action: () -> Unit = {
-                    val removedPos = currentpos
-                    MainActivity.shoppingListWrapper.remove(activeShoppingFr.shoppingListName)
-                    shoppingFragments.remove(activeShoppingFr)
-                    //remove the undo queue of the deleted list to keep the queues aligned
-                    //with the tabs, and invalidate the current position so the page change
-                    //callback cannot flush the removed queue into another list's slot
-                    if (removedPos < deletedItems.size) deletedItems.removeAt(removedPos)
-                    activeDeletedItems = ArrayDeque()
-                    currentpos = -1
-                    shoppingPager.adapter = ScreenSlidePagerAdapter(myActivity)
-                    //This automatically selects the tab left of the deleted tab
-                    tabLayout.removeTabAt(removedPos)
-                    if (MainActivity.shoppingListWrapper.size == 1) {
-                        tabLayout.visibility = View.GONE
-                    }
+                if (ShoppingSync.isSynced(activeListName())) {
+                    dialogDeleteSyncedList()
+                } else {
+                    val fragment = activeShoppingFr
+                    myActivity.dialogConfirm(R.string.shoppingDialogDeleteTitle, { removeList(fragment) })
                 }
-                myActivity.dialogConfirm(titleId, action)
+            }
+
+            R.id.item_shopping_share_list -> shareActiveList()
+
+            R.id.item_shopping_show_share_code -> {
+                val name = activeListName()
+                ShoppingSync.shareCode(name)?.let { dialogShareCode(name, it) }
+            }
+
+            R.id.item_shopping_sync_now -> ShoppingSync.syncNow(activeListName())
+
+            R.id.item_shopping_join_list -> dialogJoinList()
+
+            R.id.item_shopping_stop_sync -> {
+                val name = activeListName()
+                myActivity.dialogConfirm(
+                    R.string.shoppingDialogStopSyncTitle,
+                    {
+                        ShoppingSync.stopSync(name)
+                        updateShoppingMenu()
+                    },
+                    getString(R.string.shoppingStopSyncHint)
+                )
             }
 
             R.id.item_shopping_add_list -> {
@@ -686,30 +907,42 @@ class MultiShoppingFr : Fragment() {
                 false
             )
 
-            //remove item that was tapped to edit, if editing
-            // Check if category was change
-            if (editing) {
-                val deleteSublist = if (template != null) (editTag != categoryCode)
-                else activeShoppingFr.shoppingListInstance.getSublistLength(editTag) < 2
+            //removing the edited item and adding the new one is recorded as one edit of the item,
+            //so a shared list only gets the fields that changed
+            ShoppingSync.batch {
+                //remove item that was tapped to edit, if editing
+                // Check if category was change
+                if (editing) {
+                    val original = editItem
+                    val location = original?.let { activeShoppingFr.shoppingListInstance.locate(it) }
+                    if (location != null) {
+                        val (originalTag, originalPos) = location
+                        val deleteSublist = if (template != null) (originalTag != categoryCode)
+                        else activeShoppingFr.shoppingListInstance.getSublistLength(originalTag) < 2
 
-                activeShoppingFr.shoppingListInstance.removeItem(editTag, editPos, deleteSublist)
-                editing = false
-                addItemDialog.dismiss()
-            }
-            //add new item to list
-            if (MainActivity.previousFragmentStack.peek() == FT.SHOPPING) {
-                //handling adding in shopping
-                activeShoppingFr.shoppingListInstance.add(item)
-                activeShoppingFr.myAdapter.notifyDataSetChanged()
-                updateShoppingMenu()
-            } else {
-                //handling adding in home
-                MainActivity.shoppingListWrapper[0].second.add(item)
-                Toast.makeText(
-                    myActivity,
-                    myActivity.getString(R.string.shoppingNotificationItemAdded),
-                    Toast.LENGTH_SHORT
-                ).show()
+                        activeShoppingFr.shoppingListInstance.removeItem(originalTag, originalPos, deleteSublist)
+                    }
+                    //the edited item stays the same item
+                    item.id = original?.id
+                    editing = false
+                    editItem = null
+                    addItemDialog.dismiss()
+                }
+                //add new item to list
+                if (MainActivity.previousFragmentStack.peek() == FT.SHOPPING) {
+                    //handling adding in shopping
+                    activeShoppingFr.shoppingListInstance.add(item)
+                    activeShoppingFr.myAdapter.notifyDataSetChanged()
+                    updateShoppingMenu()
+                } else {
+                    //handling adding in home
+                    MainActivity.shoppingListWrapper[0].second.add(item)
+                    Toast.makeText(
+                        myActivity,
+                        myActivity.getString(R.string.shoppingNotificationItemAdded),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
             autoCompleteTv.setText("")
             etItemAmount.setText("1")
@@ -735,6 +968,10 @@ class MultiShoppingFr : Fragment() {
      * Reset and open addItemDialog
      */
     fun openAddItemDialog() {
+        //an edit dialog that was cancelled must not turn this add into an edit
+        editing = false
+        editItem = null
+
         //set dialog title to "add item"
         myActivity.titleDialogBinding.tvDialogTitle.text =
             myActivity.getString(R.string.shoppingAddItemTitle)
@@ -792,7 +1029,7 @@ class MultiShoppingFr : Fragment() {
         unitChanged = false
 
         //show correct item amount
-        dialogAddItemBinding.etItemAmount.setText(item.amount.toString())
+        dialogAddItemBinding.etItemAmount.setText(item.amount ?: "")
 
         //open keyboard
         addItemDialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
@@ -802,6 +1039,7 @@ class MultiShoppingFr : Fragment() {
         addItemDialog.show()
 
         editing = true
+        editItem = item
     }
 
     private fun dialogShoppingClear() {
@@ -865,6 +1103,18 @@ class MultiShoppingFr : Fragment() {
         //always show option to add / rename lists
         myMenu.findItem(R.id.item_shopping_add_list)?.isVisible = true
         myMenu.findItem(R.id.item_shopping_rename_list)?.isVisible = true
+        //sharing options, only if a sync server is set up
+        updateSyncMenu()
+    }
+
+    private fun updateSyncMenu() {
+        val configured = ShoppingSync.isServerConfigured()
+        val synced = ShoppingSync.isSynced(activeListName())
+        myMenu.findItem(R.id.item_shopping_share_list)?.isVisible = configured && !synced
+        myMenu.findItem(R.id.item_shopping_show_share_code)?.isVisible = synced
+        myMenu.findItem(R.id.item_shopping_sync_now)?.isVisible = configured && synced
+        myMenu.findItem(R.id.item_shopping_stop_sync)?.isVisible = synced
+        myMenu.findItem(R.id.item_shopping_join_list)?.isVisible = configured
     }
 
     private fun updateDeleteListIcon() {

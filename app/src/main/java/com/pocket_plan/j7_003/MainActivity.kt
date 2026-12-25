@@ -51,6 +51,7 @@ import com.pocket_plan.j7_003.data.shoppinglist.ItemTemplateList
 import com.pocket_plan.j7_003.data.shoppinglist.MultiShoppingFr
 import com.pocket_plan.j7_003.data.shoppinglist.ShoppingListWrapper
 import com.pocket_plan.j7_003.data.shoppinglist.UserItemTemplateList
+import com.pocket_plan.j7_003.data.shoppinglist.sync.ShoppingSync
 import com.pocket_plan.j7_003.data.sleepreminder.SleepFr
 import com.pocket_plan.j7_003.data.todolist.TodoFr
 import com.pocket_plan.j7_003.data.todolist.TodoList
@@ -252,6 +253,7 @@ class MainActivity : AppCompatActivity() {
 
         multiShoppingFr = MultiShoppingFr()
         shoppingListWrapper = ShoppingListWrapper(getString(R.string.menuTitleShopping))
+        ShoppingSync.attach(shoppingListWrapper)
 
         //Initialize remaining fragments
         noteFr = NoteFr()

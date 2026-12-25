@@ -11,6 +11,7 @@ import com.pocket_plan.j7_003.data.notelist.NoteDirList
 import com.pocket_plan.j7_003.data.settings.SettingsManager
 import com.pocket_plan.j7_003.data.shoppinglist.ShoppingListWrapper
 import com.pocket_plan.j7_003.data.shoppinglist.UserItemTemplateList
+import com.pocket_plan.j7_003.data.shoppinglist.sync.ShoppingSync
 import com.pocket_plan.j7_003.data.todolist.TodoList
 import com.pocket_plan.j7_003.system_interaction.handler.storage.StorageHandler
 import com.pocket_plan.j7_003.system_interaction.handler.storage.StorageId
@@ -68,11 +69,16 @@ class ImportHandler(private val parentActivity: Activity) {
                 fallbackText = fallbackJson(id)
             ) ?: fallbackJson(id)
         )
+        // stop syncing shopping lists, so no answer of the sync server is saved over the
+        // imported files; the MainActivity started after the import loads them anew
+        ShoppingSync.detach()
+
         // overwrites the content of the modules file with the selected files content
         StorageHandler.writeTextToFile(StorageHandler.files[id], file.readText())
 
         if (!testFiles()) { // rollbacks the file if the file couldn't be read correctly
             StorageHandler.writeTextToFile(StorageHandler.files[id], oldFile.readText())
+            ShoppingSync.reattach()
         }
 
         // deletes the rollback file
@@ -155,6 +161,10 @@ class ImportHandler(private val parentActivity: Activity) {
             newFiles[id] = cacheFile    // the file is added to a map to be easier managed
         }
 
+        // stop syncing shopping lists, so no answer of the sync server is saved over the
+        // imported files; the MainActivity started after the import loads them anew
+        ShoppingSync.detach()
+
         // the new files are used to overwrite their corresponding module files
         newFiles.forEach { (id, file) ->
             StorageHandler.createJsonFile(id, fallbackJson(id))
@@ -169,6 +179,7 @@ class ImportHandler(private val parentActivity: Activity) {
                     currentFile.readText()
                 )
             }
+            ShoppingSync.reattach()
         }
 
         newDir.deleteRecursively()

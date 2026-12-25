@@ -14,6 +14,31 @@
         android:title="@string/shoppingOptionRenameList"
         app:showAsAction="never" />
     <item
+        android:id="@+id/item_shopping_share_list"
+        android:title="@string/shoppingOptionShareList"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/item_shopping_show_share_code"
+        android:title="@string/shoppingOptionShowShareCode"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/item_shopping_sync_now"
+        android:title="@string/shoppingOptionSyncNow"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/item_shopping_join_list"
+        android:title="@string/shoppingOptionJoinList"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/item_shopping_stop_sync"
+        android:title="@string/shoppingOptionStopSync"
+        android:visible="false"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/item_shopping_clear_list"
         android:title="@string/shoppingOptionClearList"
         app:showAsAction="never" />

@@ -224,6 +224,69 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:background="?android:attr/listDivider" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingVertical="15dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settingsShoppingSyncTitle"
+                    android:textColor="?attr/colorOnBackGround"
+                    android:textSize="@dimen/font_size_medium" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settingsShoppingSyncHint"
+                    android:textColor="?attr/colorHint"
+                    android:textSize="@dimen/font_size_small" />
+
+                <androidx.appcompat.widget.AppCompatEditText
+                    android:id="@+id/etSyncServerUrl"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="@string/settingsShoppingSyncUrlHint"
+                    android:importantForAutofill="no"
+                    android:inputType="textUri"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnBackGround"
+                    android:textColorHint="?attr/colorHint" />
+
+                <androidx.appcompat.widget.AppCompatEditText
+                    android:id="@+id/etSyncApiToken"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/settingsShoppingSyncTokenHint"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword"
+                    android:maxLines="1"
+                    android:textColor="?attr/colorOnBackGround"
+                    android:textColorHint="?attr/colorHint" />
+
+                <Button
+                    android:id="@+id/btnSyncSave"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/dc_round_corner_accent"
+                    android:elevation="@dimen/btnElevation"
+                    android:text="@string/settingsShoppingSyncSave"
+                    android:textColor="?attr/colorOnBackGroundTask"
+                    android:textSize="@dimen/font_size_medium" />
+
+            </LinearLayout>
+
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"

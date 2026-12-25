@@ -4,12 +4,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import com.pocket_plan.j7_003.MainActivity
 import com.pocket_plan.j7_003.data.fragmenttags.FT
 import com.pocket_plan.j7_003.data.settings.SettingId
 import com.pocket_plan.j7_003.data.settings.SettingsManager
 import com.pocket_plan.j7_003.data.shoppinglist.ShoppingFr
+import com.pocket_plan.j7_003.data.shoppinglist.sync.ShoppingSync
+import com.pocket_plan.j7_003.data.shoppinglist.sync.SyncMessages
 import com.pocket_plan.j7_003.databinding.FragmentSettingsShoppingBinding
 
 /**
@@ -47,6 +50,13 @@ class SettingsShoppingFr : Fragment() {
 
         fragmentBinding.swSuggestSimilarItems.isChecked =
             SettingsManager.getSetting(SettingId.SUGGEST_SIMILAR_ITEMS) as Boolean
+
+        fragmentBinding.etSyncServerUrl.setText(
+            SettingsManager.getSetting(SettingId.SYNC_SERVER_URL) as String
+        )
+        fragmentBinding.etSyncApiToken.setText(
+            SettingsManager.getSetting(SettingId.SYNC_API_TOKEN) as String
+        )
     }
 
     private fun initializeListeners() {
@@ -91,6 +101,21 @@ class SettingsShoppingFr : Fragment() {
                 fragmentBinding.swSuggestSimilarItems.isChecked
             )
             ShoppingFr.suggestSimilar = fragmentBinding.swSuggestSimilarItems.isChecked
+        }
+
+        //Save the sync server and test whether it can be reached with the given token
+        fragmentBinding.btnSyncSave.setOnClickListener {
+            val url = fragmentBinding.etSyncServerUrl.text.toString().trim()
+            val token = fragmentBinding.etSyncApiToken.text.toString().trim()
+            SettingsManager.addSetting(SettingId.SYNC_SERVER_URL, url)
+            SettingsManager.addSetting(SettingId.SYNC_API_TOKEN, token)
+
+            fragmentBinding.btnSyncSave.isEnabled = false
+            ShoppingSync.testConnection { message ->
+                _fragmentBinding?.btnSyncSave?.isEnabled = true
+                val context = context ?: return@testConnection
+                Toast.makeText(context, SyncMessages.text(context, message, null), Toast.LENGTH_LONG).show()
+            }
         }
     }
 }

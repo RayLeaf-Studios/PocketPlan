@@ -3,6 +3,7 @@ package com.pocket_plan.j7_003.data.shoppinglist
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
 import com.pocket_plan.j7_003.data.Checkable
+import com.pocket_plan.j7_003.data.shoppinglist.sync.ShoppingSync
 import com.pocket_plan.j7_003.system_interaction.handler.storage.StorageHandler
 import com.pocket_plan.j7_003.system_interaction.handler.storage.StorageId
 
@@ -47,6 +48,11 @@ class ShoppingListWrapper(defaultListName: String = ""): ArrayList<Pair<String, 
     }
 
     /**
+     * Returns the name of the given list instance, or null if it is not part of this wrapper.
+     */
+    fun nameOf(list: ShoppingList): String? = firstOrNull { it.second === list }?.first
+
+    /**
      * Adds a new shopping list with the given name.
      * @param name The name the new will be identified with
      * @return A boolean depending on the success of the addition of the new list
@@ -85,6 +91,7 @@ class ShoppingListWrapper(defaultListName: String = ""): ArrayList<Pair<String, 
         }
 
         val success = this.remove(toDelete)
+        if (success) ShoppingSync.onListRemoved(this, name)
         save()
 
         return success
@@ -105,6 +112,7 @@ class ShoppingListWrapper(defaultListName: String = ""): ArrayList<Pair<String, 
             return false
 
         this[index] = this[index].copy(newName, list)
+        ShoppingSync.onListRenamed(this, oldName, newName)
         save()
         return true
     }

@@ -19,7 +19,14 @@ data class ShoppingItem(
     var unit: String?,
 
     @SerializedName(value = "c")
-    var checked: Boolean)
+    var checked: Boolean,
+
+    /**
+     * The id the item is synced with. `null` for markers and for items of lists that were never
+     * shared (old save files do not have it either).
+     */
+    @SerializedName(value = "i")
+    var id: String? = null)
 {
     constructor(tag: String, checked: Boolean, position: String?): this(null, tag, null, position, null, checked)
 }

@@ -3,6 +3,7 @@ package com.pocket_plan.j7_003.data.shoppinglist
 import com.pocket_plan.j7_003.data.Checkable
 import com.pocket_plan.j7_003.data.settings.SettingId
 import com.pocket_plan.j7_003.data.settings.SettingsManager
+import com.pocket_plan.j7_003.data.shoppinglist.sync.ShoppingSync
 
 class ShoppingList(private var wrapper: ShoppingListWrapper?) :
     ArrayList<Pair<String, ArrayList<ShoppingItem>>>(), Checkable {
@@ -308,6 +309,20 @@ class ShoppingList(private var wrapper: ShoppingListWrapper?) :
     }
 
     /**
+     * Finds the given item instance (not just an equal one).
+     * @param item The item to find.
+     * @return The tag of its sublist and its position inside the sublist, or null if it is not
+     * part of this list (anymore).
+     */
+    fun locate(item: ShoppingItem): Pair<String, Int>? {
+        this.forEach { category ->
+            val index = category.second.indexOfFirst { it === item }
+            if (index > 0) return Pair(category.first, index - 1)
+        }
+        return null
+    }
+
+    /**
      * Returns whether all items are checked or not, in the given tags list.
      * @param tag   The tag to search.
      * @return      `true` if all items are checked in the sublist, `false` otherwise.
@@ -395,15 +410,7 @@ class ShoppingList(private var wrapper: ShoppingListWrapper?) :
      */
     fun sortCategoriesByChecked(tag: String): Pair<Int, Int>? {
         val oldPosition = getTagIndex(tag)
-//        this.sortWith(compareBy( { areAllChecked(it.first) }, { it.second[0].amount!!.toInt() }))
-        this.sortBy { areAllChecked(it.first) }
-
-        var numUnchecked = 0
-        this.forEach {
-            if (!areAllChecked(it.first))
-                numUnchecked++
-        }
-        this.subList(0, numUnchecked).sortBy { it.second[0].amount!!.toInt() }
+        sortCategories()
 
         save()
         val returnPair = Pair(oldPosition, getTagIndex(tag))
@@ -413,6 +420,51 @@ class ShoppingList(private var wrapper: ShoppingListWrapper?) :
         } else {
             returnPair
         }
+    }
+
+    /**
+     * Moves fully checked categories below the others and sorts the others by their position.
+     */
+    private fun sortCategories() {
+        this.sortBy { areAllChecked(it.first) }
+
+        var numUnchecked = 0
+        this.forEach {
+            if (!areAllChecked(it.first))
+                numUnchecked++
+        }
+        this.subList(0, numUnchecked).sortBy { it.second[0].amount?.toIntOrNull() ?: Int.MAX_VALUE }
+    }
+
+    /**
+     * Replaces the whole content of this list, used to show the state of a synced list.
+     * Every category in [categories] has to start with its marker. Items and categories are sorted
+     * the same way [add] sorts them. If [categoryOrder] is given, the positions of the categories
+     * follow it; categories it does not name keep their relative order behind the named ones.
+     * Does not save.
+     */
+    fun replaceContent(
+        categories: List<Pair<String, ArrayList<ShoppingItem>>>,
+        categoryOrder: List<String>?
+    ) {
+        clear()
+        categories.forEach { category ->
+            sortSublist(category.second)
+            super.add(category)
+        }
+
+        if (categoryOrder != null) {
+            val rank = HashMap<String, Int>()
+            categoryOrder.forEachIndexed { index, tag -> rank.putIfAbsent(tag, index) }
+            this.forEachIndexed { index, category ->
+                category.second[0].amount =
+                    (rank[category.first] ?: (categoryOrder.size + index)).toString()
+            }
+        }
+
+        sortCategories()
+        //positions without gaps, so that a category added later goes to the end, as in add()
+        updateOrder()
     }
 
     private fun sortSublist(list: ArrayList<ShoppingItem>) {
@@ -425,6 +477,7 @@ class ShoppingList(private var wrapper: ShoppingListWrapper?) :
     }
 
     fun save() {
+        wrapper?.let { ShoppingSync.onListSaved(it, this) }
         wrapper?.save()
     }
 

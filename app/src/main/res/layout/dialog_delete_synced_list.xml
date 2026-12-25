@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorBackground"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="20dp">
+
+    <TextView
+        android:id="@+id/tvDeleteSyncedHint"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:paddingBottom="20dp"
+        android:text="@string/shoppingDeleteSyncedHint"
+        android:textColor="?attr/colorHint"
+        android:textSize="@dimen/font_size_small"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <Button
+        android:id="@+id/btnDeleteOnlyHere"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/dc_round_corner_red"
+        android:elevation="@dimen/btnElevation"
+        android:text="@string/shoppingDeleteOnlyHere"
+        android:textColor="?attr/colorOnBackGroundTask"
+        android:textSize="@dimen/font_size_medium"
+        app:layout_constraintEnd_toStartOf="@id/btnDeleteForEveryone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvDeleteSyncedHint" />
+
+    <Button
+        android:id="@+id/btnDeleteForEveryone"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:background="@drawable/dc_round_corner_red"
+        android:elevation="@dimen/btnElevation"
+        android:text="@string/shoppingDeleteForEveryone"
+        android:textColor="?attr/colorOnBackGroundTask"
+        android:textSize="@dimen/font_size_medium"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/btnDeleteOnlyHere"
+        app:layout_constraintTop_toTopOf="@id/btnDeleteOnlyHere" />
+
+    <Button
+        android:id="@+id/btnDeleteSyncedCancel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="15dp"
+        android:background="@drawable/dc_round_corner_accent"
+        android:elevation="@dimen/btnElevation"
+        android:text="@string/noteDeleteDialogCancel"
+        android:textColor="?attr/colorOnBackGroundTask"
+        android:textSize="@dimen/font_size_medium"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btnDeleteOnlyHere" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

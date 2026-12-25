@@ -307,4 +307,41 @@
     <string name="settingsNotesSortFoldersTop">Сортировка папок к верху</string>
     <string name="birthdayDialogDeleteTitle">Удалить день рождения?</string>
 
+    <!-- Sync of shopping lists with a PocketSync server -->
+    <string name="settingsShoppingSyncTitle">Общие списки</string>
+    <string name="settingsShoppingSyncHint">Адрес сервера PocketSync для совместного использования списков покупок с другими устройствами. Оставьте поле пустым, чтобы отключить общий доступ.</string>
+    <string name="settingsShoppingSyncTokenHint">Токен доступа (необязательно)</string>
+    <string name="settingsShoppingSyncSave">Сохранить и проверить</string>
+    <string name="shoppingOptionShareList">Поделиться списком</string>
+    <string name="shoppingOptionJoinList">Присоединиться к общему списку</string>
+    <string name="shoppingOptionSyncNow">Синхронизировать сейчас</string>
+    <string name="shoppingOptionShowShareCode">Показать код доступа</string>
+    <string name="shoppingOptionStopSync">Отключить общий доступ на этом устройстве</string>
+    <string name="shoppingDialogShareCodeTitle">Код доступа</string>
+    <string name="shoppingShareCodeHint">Любой, у кого есть этот код, может просматривать и изменять этот список. На другом устройстве выберите \"Присоединиться к общему списку\" и введите код.</string>
+    <string name="shoppingShareCodeCopy">Копировать</string>
+    <string name="shoppingShareCodeSend">Отправить</string>
+    <string name="shoppingShareCodeCopied">Код скопирован</string>
+    <string name="shoppingShareCodeText">Присоединяйся к моему списку покупок \"%1$s\" в PocketPlan с помощью этого кода: %2$s</string>
+    <string name="shoppingDialogJoinTitle">Присоединиться к общему списку</string>
+    <string name="shoppingJoinCodeHint">Код доступа</string>
+    <string name="shoppingJoinButton">Присоединиться</string>
+    <string name="shoppingDialogStopSyncTitle">Отключить общий доступ?</string>
+    <string name="shoppingStopSyncHint">Список останется на этом устройстве, но изменения больше не будут передаваться на другие устройства и обратно.</string>
+    <string name="shoppingDeleteSyncedHint">Это общий список. Удалить его только на этом устройстве или для всех, кто им пользуется?</string>
+    <string name="shoppingDeleteOnlyHere">Только здесь</string>
+    <string name="shoppingDeleteForEveryone">Для всех</string>
+    <string name="syncConnected">Подключено к серверу синхронизации</string>
+    <string name="syncSynced">Синхронизировано</string>
+    <string name="syncNoServer">Сервер синхронизации не настроен (Настройки → Список покупок)</string>
+    <string name="syncInvalidUrl">Недопустимый адрес сервера</string>
+    <string name="syncNotReachable">Сервер синхронизации недоступен</string>
+    <string name="syncUnauthorized">Сервер синхронизации не принял токен доступа</string>
+    <string name="syncNotPocketSync">По этому адресу не отвечает сервер PocketSync</string>
+    <string name="syncFailed">Ошибка синхронизации</string>
+    <string name="syncListGone">Список \"%1$s\" удалён на сервере и больше не является общим</string>
+    <string name="syncInvalidCode">Недействительный код доступа</string>
+    <string name="syncAlreadyJoined">Этот список уже есть на этом устройстве: \"%1$s\"</string>
+    <string name="syncJoinNotFound">Общего списка с таким кодом не существует</string>
+
 </resources>

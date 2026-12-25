@@ -305,4 +305,41 @@
     <string name="settingsNotesSortFoldersTop">Ordenar las carpetas al principio</string>
     <string name="birthdayDialogDeleteTitle">¿Eliminar cumpleaños?</string>
 
+    <!-- Sync of shopping lists with a PocketSync server -->
+    <string name="settingsShoppingSyncTitle">Listas compartidas</string>
+    <string name="settingsShoppingSyncHint">Dirección de un servidor PocketSync para compartir listas de la compra con otros dispositivos. Déjela vacía para desactivar el uso compartido.</string>
+    <string name="settingsShoppingSyncTokenHint">Token de acceso (opcional)</string>
+    <string name="settingsShoppingSyncSave">Guardar y probar</string>
+    <string name="shoppingOptionShareList">Compartir lista</string>
+    <string name="shoppingOptionJoinList">Unirse a una lista compartida</string>
+    <string name="shoppingOptionSyncNow">Sincronizar ahora</string>
+    <string name="shoppingOptionShowShareCode">Mostrar código para compartir</string>
+    <string name="shoppingOptionStopSync">Dejar de compartir en este dispositivo</string>
+    <string name="shoppingDialogShareCodeTitle">Código para compartir</string>
+    <string name="shoppingShareCodeHint">Cualquiera que tenga este código puede ver y modificar esta lista. En otro dispositivo, elija \"Unirse a una lista compartida\" e introduzca el código.</string>
+    <string name="shoppingShareCodeCopy">Copiar</string>
+    <string name="shoppingShareCodeSend">Enviar</string>
+    <string name="shoppingShareCodeCopied">Código copiado</string>
+    <string name="shoppingShareCodeText">Únete a mi lista de la compra \"%1$s\" en PocketPlan con este código: %2$s</string>
+    <string name="shoppingDialogJoinTitle">Unirse a una lista compartida</string>
+    <string name="shoppingJoinCodeHint">Código para compartir</string>
+    <string name="shoppingJoinButton">Unirse</string>
+    <string name="shoppingDialogStopSyncTitle">¿Dejar de compartir?</string>
+    <string name="shoppingStopSyncHint">La lista permanece en este dispositivo, pero los cambios ya no se intercambian con otros dispositivos.</string>
+    <string name="shoppingDeleteSyncedHint">Esta lista está compartida. ¿Eliminarla solo en este dispositivo o para todos los que la usan?</string>
+    <string name="shoppingDeleteOnlyHere">Solo aquí</string>
+    <string name="shoppingDeleteForEveryone">Para todos</string>
+    <string name="syncConnected">Conectado al servidor de sincronización</string>
+    <string name="syncSynced">Sincronizado</string>
+    <string name="syncNoServer">No hay ningún servidor de sincronización configurado (Configuración → Lista de la compra)</string>
+    <string name="syncInvalidUrl">Esta no es una dirección de servidor válida</string>
+    <string name="syncNotReachable">No se puede acceder al servidor de sincronización</string>
+    <string name="syncUnauthorized">El servidor de sincronización no ha aceptado el token de acceso</string>
+    <string name="syncNotPocketSync">Ningún servidor PocketSync responde en esta dirección</string>
+    <string name="syncFailed">Error de sincronización</string>
+    <string name="syncListGone">\"%1$s\" se ha eliminado en el servidor y ya no está compartida</string>
+    <string name="syncInvalidCode">Este no es un código válido para compartir</string>
+    <string name="syncAlreadyJoined">Esta lista ya está en este dispositivo: \"%1$s\"</string>
+    <string name="syncJoinNotFound">No hay ninguna lista compartida con este código</string>
+
 </resources>

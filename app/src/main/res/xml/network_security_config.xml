@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Release builds only talk to sync servers over HTTPS. Debug builds override this file
+     (src/debug/res/xml) to allow plain HTTP, e.g. to a local server from the emulator. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

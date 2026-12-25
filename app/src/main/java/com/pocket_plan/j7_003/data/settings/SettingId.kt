@@ -42,4 +42,6 @@ enum class SettingId(val default: Any) {
     NOTES_FIXED_SIZE(true),
     NOTES_DIRS_TO_TOP(true),
     START_PAGE("HOME"),
+    SYNC_SERVER_URL(""),
+    SYNC_API_TOKEN(""),
 }

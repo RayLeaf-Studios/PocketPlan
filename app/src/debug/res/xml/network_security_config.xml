@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds may sync over plain HTTP, e.g. with a server on the development machine,
+     which the emulator reaches at http://10.0.2.2:8080. Release builds use src/main/res/xml. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

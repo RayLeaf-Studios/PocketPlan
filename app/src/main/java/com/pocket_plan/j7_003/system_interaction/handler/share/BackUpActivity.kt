@@ -13,6 +13,7 @@ import com.pocket_plan.j7_003.MainActivity
 import com.pocket_plan.j7_003.R
 import com.pocket_plan.j7_003.data.settings.SettingId
 import com.pocket_plan.j7_003.data.settings.SettingsManager
+import com.pocket_plan.j7_003.data.shoppinglist.sync.ShoppingSync
 import com.pocket_plan.j7_003.databinding.FragmentSettingsBackupBinding
 import com.pocket_plan.j7_003.system_interaction.handler.storage.StorageId
 import java.io.File
@@ -175,6 +176,7 @@ class BackUpActivity : AppCompatActivity() {
             zipFile.delete()
             file.delete()
             Log.e("backup", e.stackTraceToString())
+            ShoppingSync.reattach()
             Toast.makeText(baseContext, getString(R.string.settingsBackupImportFailed), Toast.LENGTH_SHORT).show()
             return
         }

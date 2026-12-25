@@ -15,6 +15,11 @@ object ShoppingCategories {
         return if (tag != null && validTags.contains(tag)) tag else DEFAULT_TAG
     }
 
+    /**
+     * A fixed rank of the known category codes, used where categories need a deterministic order.
+     */
+    fun sortKey(tag: String): Int = validTags.indexOf(normalizeTag(tag))
+
     fun indexForTag(resources: Resources, tag: String?): Int {
         val codes = resources.getStringArray(R.array.categoryCodes)
         val index = codes.indexOf(normalizeTag(tag))

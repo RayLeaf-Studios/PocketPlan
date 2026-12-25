@@ -362,4 +362,41 @@
     <string name="settingsNotesSortFoldersTop">Sortează dosarele în partea de sus</string>
     <string name="birthdayDialogDeleteTitle">Șterge ziua de naștere?</string>
 
+    <!-- Sync of shopping lists with a PocketSync server -->
+    <string name="settingsShoppingSyncTitle">Liste partajate</string>
+    <string name="settingsShoppingSyncHint">Adresa unui server PocketSync pentru a partaja liste de cumpărături cu alte dispozitive. Lăsați câmpul gol pentru a dezactiva partajarea.</string>
+    <string name="settingsShoppingSyncTokenHint">Token de acces (opțional)</string>
+    <string name="settingsShoppingSyncSave">Salvați și testați</string>
+    <string name="shoppingOptionShareList">Partajați lista</string>
+    <string name="shoppingOptionJoinList">Alăturați-vă unei liste partajate</string>
+    <string name="shoppingOptionSyncNow">Sincronizați acum</string>
+    <string name="shoppingOptionShowShareCode">Afișați codul de partajare</string>
+    <string name="shoppingOptionStopSync">Opriți partajarea pe acest dispozitiv</string>
+    <string name="shoppingDialogShareCodeTitle">Cod de partajare</string>
+    <string name="shoppingShareCodeHint">Oricine are acest cod poate vedea și modifica această listă. Pe alt dispozitiv, alegeți \"Alăturați-vă unei liste partajate\" și introduceți codul.</string>
+    <string name="shoppingShareCodeCopy">Copiați</string>
+    <string name="shoppingShareCodeSend">Trimiteți</string>
+    <string name="shoppingShareCodeCopied">Cod copiat</string>
+    <string name="shoppingShareCodeText">Alătură-te listei mele de cumpărături \"%1$s\" în PocketPlan cu acest cod: %2$s</string>
+    <string name="shoppingDialogJoinTitle">Alăturați-vă unei liste partajate</string>
+    <string name="shoppingJoinCodeHint">Cod de partajare</string>
+    <string name="shoppingJoinButton">Alăturați-vă</string>
+    <string name="shoppingDialogStopSyncTitle">Opriți partajarea?</string>
+    <string name="shoppingStopSyncHint">Lista rămâne pe acest dispozitiv, dar modificările nu mai sunt sincronizate cu alte dispozitive.</string>
+    <string name="shoppingDeleteSyncedHint">Această listă este partajată. O ștergeți doar de pe acest dispozitiv sau pentru toți cei care o folosesc?</string>
+    <string name="shoppingDeleteOnlyHere">Doar aici</string>
+    <string name="shoppingDeleteForEveryone">Pentru toți</string>
+    <string name="syncConnected">Conectat la serverul de sincronizare</string>
+    <string name="syncSynced">Sincronizat</string>
+    <string name="syncNoServer">Nu este configurat niciun server de sincronizare (Setări → Cumpărături)</string>
+    <string name="syncInvalidUrl">Aceasta nu este o adresă de server validă</string>
+    <string name="syncNotReachable">Serverul de sincronizare nu poate fi accesat</string>
+    <string name="syncUnauthorized">Serverul de sincronizare nu a acceptat tokenul de acces</string>
+    <string name="syncNotPocketSync">Niciun server PocketSync nu răspunde la această adresă</string>
+    <string name="syncFailed">Sincronizarea a eșuat</string>
+    <string name="syncListGone">\"%1$s\" a fost ștearsă de pe server și nu mai este partajată</string>
+    <string name="syncInvalidCode">Acesta nu este un cod de partajare valid</string>
+    <string name="syncAlreadyJoined">Această listă este deja pe acest dispozitiv: \"%1$s\"</string>
+    <string name="syncJoinNotFound">Nu există nicio listă partajată cu acest cod</string>
+
 </resources>

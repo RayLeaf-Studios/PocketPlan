@@ -15,6 +15,7 @@ import com.pocket_plan.j7_003.MainActivity
 import com.pocket_plan.j7_003.R
 import com.pocket_plan.j7_003.data.settings.SettingId
 import com.pocket_plan.j7_003.data.settings.SettingsManager
+import com.pocket_plan.j7_003.data.shoppinglist.sync.ShoppingSync
 import com.pocket_plan.j7_003.databinding.FragmentShoppingBinding
 import com.pocket_plan.j7_003.databinding.RowCategoryBinding
 import com.pocket_plan.j7_003.databinding.RowItemBinding
@@ -145,10 +146,19 @@ class ShoppingFr : Fragment() {
                     }
                 }
 
+                override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+                    super.onSelectedChanged(viewHolder, actionState)
+                    //changes from the sync server must not move categories while one is dragged
+                    if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) ShoppingSync.setUiBusy(true)
+                }
+
                 override fun clearView(
                     recyclerView: RecyclerView,
                     viewHolder: RecyclerView.ViewHolder
                 ) {
+                    //apply changes from the sync server that arrived during the drag, after this returns
+                    recyclerView.post { ShoppingSync.setUiBusy(false) }
+
                     val currentPosition = viewHolder.bindingAdapterPosition
                     //mark that moving has ended (to allow a new previousPosition when move is detected)
                     moving = false
@@ -171,6 +181,7 @@ class ShoppingFr : Fragment() {
                     shoppingListInstance.add(currentPosition, movedCategory)
                     shoppingListInstance.updateOrder()
                     shoppingListInstance.save()
+                    ShoppingSync.onCategoriesReordered(shoppingListInstance)
 
                     if (moveCheckedSublistsDown){
                         //get tag of this category
@@ -286,6 +297,14 @@ class ShoppingFr : Fragment() {
 
     fun search(query: String) {
         this.query = query
+        myAdapter.notifyDataSetChanged()
+    }
+
+    /**
+     * Shows the current content of [shoppingListInstance] after the sync changed it.
+     */
+    fun refreshFromSync() {
+        if (_fragmentBinding == null) return
         myAdapter.notifyDataSetChanged()
     }
 }
@@ -644,11 +663,11 @@ class SublistAdapter(
         holder.binding.cbItem.isChecked = item.checked
 
         //initialize text
-        holder.binding.tvItemTitle.text = when (item.amount == "") {
+        holder.binding.tvItemTitle.text = when (item.amount.isNullOrEmpty()) {
             true -> item.name
             else ->
                 myActivity.getString(
-                    R.string.shoppingItemTitle, item.amount, item.unit, item.name
+                    R.string.shoppingItemTitle, item.amount, item.unit ?: "", item.name
                 )
         }
 
@@ -697,6 +716,8 @@ class SublistAdapter(
 
         //Onclick Listener for checkBox
         holder.binding.clItemTapfield.setOnClickListener {
+            //the list was just changed (e.g. by the sync) and this row is not laid out anew yet
+            if (holder.bindingAdapterPosition == RecyclerView.NO_POSITION) return@setOnClickListener
 
             //flip checkedState of item and save new position (flipItemCheckedState sorts list and returns new position)
             val newPosition = myFragment.shoppingListInstance.flipItemCheckedState(
@@ -788,6 +809,17 @@ class SwipeItemToDelete(direction: Int, shoppingFr: ShoppingFr) :
         return false
     }
 
+    override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+        super.onSelectedChanged(viewHolder, actionState)
+        //changes from the sync server must not move items while one is swiped
+        if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) ShoppingSync.setUiBusy(true)
+    }
+
+    override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+        super.clearView(recyclerView, viewHolder)
+        recyclerView.post { ShoppingSync.setUiBusy(false) }
+    }
+
     override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
         //position of item in sublist
         val position = viewHolder.bindingAdapterPosition
@@ -797,6 +829,12 @@ class SwipeItemToDelete(direction: Int, shoppingFr: ShoppingFr) :
 
         //position of category in shoppingList
         val tagPosition = myFragment.shoppingListInstance.getTagIndex(parsed.tag)
+
+        //the list changed under the swiped row (e.g. by the sync), it can't be told which item it was
+        if (position == RecyclerView.NO_POSITION || tagPosition == -1) {
+            myFragment.myAdapter.notifyDataSetChanged()
+            return
+        }
 
         //Check if before the swipe, all items were checked (deleting an item from a fully checked category), so we don't collapse it then
         val previouslyAllChecked = myFragment.shoppingListInstance.areAllChecked(parsed.tag)
@@ -839,5 +877,6 @@ class SwipeItemToDelete(direction: Int, shoppingFr: ShoppingFr) :
         //update options menu
         myFragment.myMultiShoppingFr.updateShoppingMenu()
 
+        myFragment.view?.post { ShoppingSync.setUiBusy(false) }
     }
 }

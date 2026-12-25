@@ -372,4 +372,42 @@
     <string name="settingsNotesSortFoldersTop">Sort folders to the top</string>
     <string name="birthdayDialogDeleteTitle">Delete birthday?</string>
 
+    <!-- Sync of shopping lists with a PocketSync server -->
+    <string name="settingsShoppingSyncTitle">Shared lists</string>
+    <string name="settingsShoppingSyncHint">Address of a PocketSync server to share shopping lists with other devices. Leave it empty to turn sharing off.</string>
+    <string name="settingsShoppingSyncUrlHint" translatable="false">https://sync.example.com</string>
+    <string name="settingsShoppingSyncTokenHint">Access token (optional)</string>
+    <string name="settingsShoppingSyncSave">Save and test</string>
+    <string name="shoppingOptionShareList">Share list</string>
+    <string name="shoppingOptionJoinList">Join shared list</string>
+    <string name="shoppingOptionSyncNow">Sync now</string>
+    <string name="shoppingOptionShowShareCode">Show share code</string>
+    <string name="shoppingOptionStopSync">Stop sharing on this device</string>
+    <string name="shoppingDialogShareCodeTitle">Share code</string>
+    <string name="shoppingShareCodeHint">Anyone with this code can see and change this list. On another device, choose \"Join shared list\" and enter the code.</string>
+    <string name="shoppingShareCodeCopy">Copy</string>
+    <string name="shoppingShareCodeSend">Send</string>
+    <string name="shoppingShareCodeCopied">Code copied</string>
+    <string name="shoppingShareCodeText">Join my shopping list \"%1$s\" in PocketPlan with this code: %2$s</string>
+    <string name="shoppingDialogJoinTitle">Join shared list</string>
+    <string name="shoppingJoinCodeHint">Share code</string>
+    <string name="shoppingJoinButton">Join</string>
+    <string name="shoppingDialogStopSyncTitle">Stop sharing?</string>
+    <string name="shoppingStopSyncHint">The list stays on this device, but changes are no longer exchanged with other devices.</string>
+    <string name="shoppingDeleteSyncedHint">This list is shared. Delete it only on this device, or for everyone who uses it?</string>
+    <string name="shoppingDeleteOnlyHere">Only here</string>
+    <string name="shoppingDeleteForEveryone">For everyone</string>
+    <string name="syncConnected">Connected to the sync server</string>
+    <string name="syncSynced">Synced</string>
+    <string name="syncNoServer">No sync server is set up (Settings → Shopping list)</string>
+    <string name="syncInvalidUrl">This is not a valid server address</string>
+    <string name="syncNotReachable">The sync server cannot be reached</string>
+    <string name="syncUnauthorized">The sync server did not accept the access token</string>
+    <string name="syncNotPocketSync">No PocketSync server answers at this address</string>
+    <string name="syncFailed">Sync failed</string>
+    <string name="syncListGone">\"%1$s\" was deleted on the server and is no longer shared</string>
+    <string name="syncInvalidCode">This is not a valid share code</string>
+    <string name="syncAlreadyJoined">This list is already on this device: \"%1$s\"</string>
+    <string name="syncJoinNotFound">There is no shared list with this code</string>
+
 </resources>
