@@ -103,16 +103,17 @@ class ShoppingList(private var wrapper: ShoppingListWrapper?) :
             sublistExpanded = false
         }
 
-        var numUnchecked = 0
-        this.forEach {
-            if (!areAllChecked(it.first))
-                numUnchecked++
+        //fully checked categories do not count if they are moved below the others anyway
+        val position = if (moveCheckedDown()) {
+            count { !areAllChecked(it.first) }
+        } else {
+            (maxOfOrNull { it.second[0].amount?.toIntOrNull() ?: -1 } ?: -1) + 1
         }
 
         super.add(
             Pair(
                 element.tag,
-                arrayListOf(ShoppingItem(element.tag, sublistExpanded, numUnchecked.toString()))
+                arrayListOf(ShoppingItem(element.tag, sublistExpanded, position.toString()))
             )
         )
 
@@ -390,10 +391,17 @@ class ShoppingList(private var wrapper: ShoppingListWrapper?) :
         }
     }
 
+    private fun moveCheckedDown() = SettingsManager.getSetting(SettingId.MOVE_CHECKED_DOWN) as Boolean
+
+    /**
+     * Saves the current order of the categories as their positions. Fully checked categories that were
+     * moved down keep their position, to return to it once they are not fully checked anymore.
+     */
     fun updateOrder() {
+        val moveCheckedDown = moveCheckedDown()
         var pos = 0
         this.forEach lit@{
-            if (areAllChecked(it.first)) return@lit
+            if (moveCheckedDown && areAllChecked(it.first)) return@lit
 
             it.second[0].amount = pos.toString()
             pos++
@@ -401,8 +409,8 @@ class ShoppingList(private var wrapper: ShoppingListWrapper?) :
     }
 
     /**
-     * Sorts the given list. Sublists where all items checked are sorted below every not fully
-     * checked list is sorted according to its position at time of creation.
+     * Sorts the given list by the positions of its categories. If the setting MOVE_CHECKED_DOWN is
+     * on, sublists where all items are checked are sorted below all others.
      * If sorting the list succeeds a pair is returned containing the prior and new
      * position of the sorted tag.
      * @param tag The tag which should get sorted.
@@ -423,17 +431,16 @@ class ShoppingList(private var wrapper: ShoppingListWrapper?) :
     }
 
     /**
-     * Moves fully checked categories below the others and sorts the others by their position.
+     * Sorts the categories by their position. If the setting says so, fully checked categories are
+     * moved below the others first and keep their order there.
      */
     private fun sortCategories() {
-        this.sortBy { areAllChecked(it.first) }
-
-        var numUnchecked = 0
-        this.forEach {
-            if (!areAllChecked(it.first))
-                numUnchecked++
+        var numSorted = size
+        if (moveCheckedDown()) {
+            this.sortBy { areAllChecked(it.first) }
+            numSorted = count { !areAllChecked(it.first) }
         }
-        this.subList(0, numUnchecked).sortBy { it.second[0].amount?.toIntOrNull() ?: Int.MAX_VALUE }
+        this.subList(0, numSorted).sortBy { it.second[0].amount?.toIntOrNull() ?: Int.MAX_VALUE }
     }
 
     /**

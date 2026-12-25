@@ -38,8 +38,8 @@ class ShoppingFr : Fragment() {
         var suggestSimilar: Boolean =
             SettingsManager.getSetting(SettingId.SUGGEST_SIMILAR_ITEMS) as Boolean
 
-        val moveCheckedSublistsDown =
-            SettingsManager.getSetting(SettingId.MOVE_CHECKED_DOWN) as Boolean
+        val moveCheckedSublistsDown: Boolean
+            get() = SettingsManager.getSetting(SettingId.MOVE_CHECKED_DOWN) as Boolean
 
         lateinit var layoutManager: LinearLayoutManager
 
