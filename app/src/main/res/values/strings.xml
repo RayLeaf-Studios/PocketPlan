@@ -384,13 +384,14 @@
     <string name="shoppingOptionShowShareCode">Show share code</string>
     <string name="shoppingOptionStopSync">Stop sharing on this device</string>
     <string name="shoppingDialogShareCodeTitle">Share code</string>
-    <string name="shoppingShareCodeHint">Anyone with this code can see and change this list. On another device, choose \"Join shared list\" and enter the code.</string>
-    <string name="shoppingShareCodeCopy">Copy</string>
-    <string name="shoppingShareCodeSend">Send</string>
+    <string name="shoppingShareCodeHint">Tell others this code. They enter it under \"Join shared list\". Anyone with the code or the link can see and change this list.</string>
+    <string name="shoppingShareCodeExpiry">Valid until %1$s</string>
+    <string name="shoppingShareCodeCopy">Copy code</string>
+    <string name="shoppingShareCodeSend">Send link</string>
     <string name="shoppingShareCodeCopied">Code copied</string>
-    <string name="shoppingShareCodeText">Join my shopping list \"%1$s\" in PocketPlan with this code: %2$s</string>
+    <string name="shoppingShareCodeText">Join my shopping list \"%1$s\". Open this link in a browser, or paste it into PocketPlan under \"Join shared list\": %2$s</string>
     <string name="shoppingDialogJoinTitle">Join shared list</string>
-    <string name="shoppingJoinCodeHint">Share code</string>
+    <string name="shoppingJoinCodeHint">Share code or link</string>
     <string name="shoppingJoinButton">Join</string>
     <string name="shoppingDialogStopSyncTitle">Stop sharing?</string>
     <string name="shoppingStopSyncHint">The list stays on this device, but changes are no longer exchanged with other devices.</string>
@@ -406,8 +407,9 @@
     <string name="syncNotPocketSync">No PocketSync server answers at this address</string>
     <string name="syncFailed">Sync failed</string>
     <string name="syncListGone">\"%1$s\" was deleted on the server and is no longer shared</string>
-    <string name="syncInvalidCode">This is not a valid share code</string>
+    <string name="syncInvalidCode">This is not a valid share code or link</string>
     <string name="syncAlreadyJoined">This list is already on this device: \"%1$s\"</string>
-    <string name="syncJoinNotFound">There is no shared list with this code</string>
+    <string name="syncJoinNotFound">No shared list has this code or link. Codes expire after a while.</string>
+    <string name="syncTooManyAttempts">Too many wrong codes. Try again in a minute.</string>
 
 </resources>

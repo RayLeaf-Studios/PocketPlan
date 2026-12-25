@@ -23,14 +23,26 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="15dp"
-        android:fontFamily="monospace"
         android:gravity="center"
         android:textColor="?attr/colorOnBackGround"
         android:textIsSelectable="true"
-        android:textSize="@dimen/font_size_small"
+        android:textSize="@dimen/font_size_share_code"
+        android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvShareCodeHint" />
+
+    <TextView
+        android:id="@+id/tvShareCodeExpiry"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:lines="1"
+        android:textColor="?attr/colorHint"
+        android:textSize="@dimen/font_size_small"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tvShareCode" />
 
     <Button
         android:id="@+id/btnCopyShareCode"
@@ -45,7 +57,7 @@
         android:textSize="@dimen/font_size_medium"
         app:layout_constraintEnd_toStartOf="@id/btnSendShareCode"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvShareCode" />
+        app:layout_constraintTop_toBottomOf="@id/tvShareCodeExpiry" />
 
     <Button
         android:id="@+id/btnSendShareCode"

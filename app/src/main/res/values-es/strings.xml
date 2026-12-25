@@ -316,13 +316,14 @@
     <string name="shoppingOptionShowShareCode">Mostrar código para compartir</string>
     <string name="shoppingOptionStopSync">Dejar de compartir en este dispositivo</string>
     <string name="shoppingDialogShareCodeTitle">Código para compartir</string>
-    <string name="shoppingShareCodeHint">Cualquiera que tenga este código puede ver y modificar esta lista. En otro dispositivo, elija \"Unirse a una lista compartida\" e introduzca el código.</string>
-    <string name="shoppingShareCodeCopy">Copiar</string>
-    <string name="shoppingShareCodeSend">Enviar</string>
+    <string name="shoppingShareCodeHint">Diga este código a otras personas. Lo introducen en \"Unirse a una lista compartida\". Cualquiera que tenga el código o el enlace puede ver y modificar esta lista.</string>
+    <string name="shoppingShareCodeExpiry">Válido hasta: %1$s</string>
+    <string name="shoppingShareCodeCopy">Copiar código</string>
+    <string name="shoppingShareCodeSend">Enviar enlace</string>
     <string name="shoppingShareCodeCopied">Código copiado</string>
-    <string name="shoppingShareCodeText">Únete a mi lista de la compra \"%1$s\" en PocketPlan con este código: %2$s</string>
+    <string name="shoppingShareCodeText">Únete a mi lista de la compra \"%1$s\". Abre este enlace en un navegador o pégalo en PocketPlan en \"Unirse a una lista compartida\": %2$s</string>
     <string name="shoppingDialogJoinTitle">Unirse a una lista compartida</string>
-    <string name="shoppingJoinCodeHint">Código para compartir</string>
+    <string name="shoppingJoinCodeHint">Código o enlace</string>
     <string name="shoppingJoinButton">Unirse</string>
     <string name="shoppingDialogStopSyncTitle">¿Dejar de compartir?</string>
     <string name="shoppingStopSyncHint">La lista permanece en este dispositivo, pero los cambios ya no se intercambian con otros dispositivos.</string>
@@ -338,8 +339,9 @@
     <string name="syncNotPocketSync">Ningún servidor PocketSync responde en esta dirección</string>
     <string name="syncFailed">Error de sincronización</string>
     <string name="syncListGone">\"%1$s\" se ha eliminado en el servidor y ya no está compartida</string>
-    <string name="syncInvalidCode">Este no es un código válido para compartir</string>
+    <string name="syncInvalidCode">Este no es un código o enlace válido para compartir</string>
     <string name="syncAlreadyJoined">Esta lista ya está en este dispositivo: \"%1$s\"</string>
-    <string name="syncJoinNotFound">No hay ninguna lista compartida con este código</string>
+    <string name="syncJoinNotFound">Ninguna lista compartida con este código o enlace. Los códigos caducan.</string>
+    <string name="syncTooManyAttempts">Demasiados códigos incorrectos. Inténtelo de nuevo en un minuto.</string>
 
 </resources>

@@ -36,6 +36,21 @@ class PocketSyncApi(private val baseUrl: String, private val token: String?) {
     fun deleteList(listId: String): Result<Unit> =
         request("DELETE", listPath(listId), null) { }
 
+    /** Gets the share code of a list. While it is valid, asking again makes it last for the full time again. */
+    fun getShareCode(listId: String): Result<ShareCode> =
+        request("POST", listPath(listId) + "/share-code", null) {
+            requireNotNull(gson.fromJson(it, ShareCodeDto::class.java)) { "Empty body" }.toModel()
+        }
+
+    /** Finds the id of the list a share code stands for. */
+    fun findListId(shareCode: String): Result<String> =
+        request("GET", "/api/v2/share-codes/$shareCode", null) {
+            requireNotNull(gson.fromJson(it, SharedListDto::class.java)) { "Empty body" }.toModel()
+        }
+
+    /** A link to join a list. It opens the server's web UI and is accepted by [JoinTarget.parse]. */
+    fun joinLink(listId: String) = "$baseUrl/#/join/$listId"
+
     /** The events about a list. Nothing is sent before they are read. */
     fun listEvents(listId: String) = ListEventStream {
         open("GET", listPath(listId) + "/events", EVENTS_READ_TIMEOUT_MS).apply {

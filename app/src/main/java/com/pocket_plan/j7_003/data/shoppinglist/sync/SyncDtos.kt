@@ -151,3 +151,20 @@ fun SyncResponseDto.toModel() = SyncResponse(
     categoryOrder = categoryOrder?.toModel(),
     items = items.orEmpty().map { it.toModel() },
 )
+
+data class ShareCodeDto(val code: String?, val expiresAt: Long?)
+
+data class SharedListDto(val listId: String?)
+
+fun ShareCodeDto.toModel(): ShareCode {
+    val code = requireNotNull(code) { "Missing code" }
+    require(JoinTarget.isShareCode(code)) { "Malformed code" }
+    return ShareCode(code, requireNotNull(expiresAt) { "Missing expiresAt" })
+}
+
+/** The id of the list. */
+fun SharedListDto.toModel(): String {
+    val listId = requireNotNull(listId) { "Missing listId" }
+    require(JoinTarget.isListId(listId)) { "Malformed listId" }
+    return listId
+}

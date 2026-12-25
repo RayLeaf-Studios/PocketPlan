@@ -373,13 +373,14 @@
     <string name="shoppingOptionShowShareCode">Afișați codul de partajare</string>
     <string name="shoppingOptionStopSync">Opriți partajarea pe acest dispozitiv</string>
     <string name="shoppingDialogShareCodeTitle">Cod de partajare</string>
-    <string name="shoppingShareCodeHint">Oricine are acest cod poate vedea și modifica această listă. Pe alt dispozitiv, alegeți \"Alăturați-vă unei liste partajate\" și introduceți codul.</string>
-    <string name="shoppingShareCodeCopy">Copiați</string>
-    <string name="shoppingShareCodeSend">Trimiteți</string>
+    <string name="shoppingShareCodeHint">Spuneți acest cod altor persoane. Ele îl introduc la \"Alăturați-vă unei liste partajate\". Oricine are codul sau linkul poate vedea și modifica această listă.</string>
+    <string name="shoppingShareCodeExpiry">Valabil până la: %1$s</string>
+    <string name="shoppingShareCodeCopy">Copiați codul</string>
+    <string name="shoppingShareCodeSend">Trimiteți link</string>
     <string name="shoppingShareCodeCopied">Cod copiat</string>
-    <string name="shoppingShareCodeText">Alătură-te listei mele de cumpărături \"%1$s\" în PocketPlan cu acest cod: %2$s</string>
+    <string name="shoppingShareCodeText">Alătură-te listei mele de cumpărături \"%1$s\". Deschide acest link într-un browser sau lipește-l în PocketPlan la \"Alăturați-vă unei liste partajate\": %2$s</string>
     <string name="shoppingDialogJoinTitle">Alăturați-vă unei liste partajate</string>
-    <string name="shoppingJoinCodeHint">Cod de partajare</string>
+    <string name="shoppingJoinCodeHint">Cod de partajare sau link</string>
     <string name="shoppingJoinButton">Alăturați-vă</string>
     <string name="shoppingDialogStopSyncTitle">Opriți partajarea?</string>
     <string name="shoppingStopSyncHint">Lista rămâne pe acest dispozitiv, dar modificările nu mai sunt sincronizate cu alte dispozitive.</string>
@@ -395,8 +396,9 @@
     <string name="syncNotPocketSync">Niciun server PocketSync nu răspunde la această adresă</string>
     <string name="syncFailed">Sincronizarea a eșuat</string>
     <string name="syncListGone">\"%1$s\" a fost ștearsă de pe server și nu mai este partajată</string>
-    <string name="syncInvalidCode">Acesta nu este un cod de partajare valid</string>
+    <string name="syncInvalidCode">Acesta nu este un cod de partajare sau un link valid</string>
     <string name="syncAlreadyJoined">Această listă este deja pe acest dispozitiv: \"%1$s\"</string>
-    <string name="syncJoinNotFound">Nu există nicio listă partajată cu acest cod</string>
+    <string name="syncJoinNotFound">Nicio listă partajată cu acest cod sau link. Codurile expiră.</string>
+    <string name="syncTooManyAttempts">Prea multe coduri greșite. Încercați din nou peste un minut.</string>
 
 </resources>

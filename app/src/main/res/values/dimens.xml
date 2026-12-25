@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <dimen name="font_size_share_code">34sp</dimen>
     <dimen name="font_size_big">20sp</dimen>
     <dimen name="font_size_medium">17sp</dimen>
     <dimen name="font_size_small">15sp</dimen>

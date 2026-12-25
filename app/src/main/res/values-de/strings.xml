@@ -318,13 +318,14 @@
     <string name="shoppingOptionShowShareCode">Teilen-Code anzeigen</string>
     <string name="shoppingOptionStopSync">Auf diesem Gerät nicht mehr teilen</string>
     <string name="shoppingDialogShareCodeTitle">Teilen-Code</string>
-    <string name="shoppingShareCodeHint">Jeder mit diesem Code kann die Liste sehen und ändern. Wähle auf einem anderen Gerät \"Geteilter Liste beitreten\" und gib den Code ein.</string>
-    <string name="shoppingShareCodeCopy">Kopieren</string>
-    <string name="shoppingShareCodeSend">Senden</string>
+    <string name="shoppingShareCodeHint">Sag anderen diesen Code. Sie geben ihn unter \"Geteilter Liste beitreten\" ein. Jeder mit dem Code oder dem Link kann die Liste sehen und ändern.</string>
+    <string name="shoppingShareCodeExpiry">Gültig bis %1$s</string>
+    <string name="shoppingShareCodeCopy">Code kopieren</string>
+    <string name="shoppingShareCodeSend">Link senden</string>
     <string name="shoppingShareCodeCopied">Code kopiert</string>
-    <string name="shoppingShareCodeText">Tritt meiner Einkaufsliste \"%1$s\" in PocketPlan mit diesem Code bei: %2$s</string>
+    <string name="shoppingShareCodeText">Tritt meiner Einkaufsliste \"%1$s\" bei. Öffne diesen Link im Browser oder füge ihn in PocketPlan unter \"Geteilter Liste beitreten\" ein: %2$s</string>
     <string name="shoppingDialogJoinTitle">Geteilter Liste beitreten</string>
-    <string name="shoppingJoinCodeHint">Teilen-Code</string>
+    <string name="shoppingJoinCodeHint">Teilen-Code oder Link</string>
     <string name="shoppingJoinButton">Beitreten</string>
     <string name="shoppingDialogStopSyncTitle">Nicht mehr teilen?</string>
     <string name="shoppingStopSyncHint">Die Liste bleibt auf diesem Gerät, Änderungen werden aber nicht mehr mit anderen Geräten ausgetauscht.</string>
@@ -340,8 +341,9 @@
     <string name="syncNotPocketSync">Unter dieser Adresse antwortet kein PocketSync-Server</string>
     <string name="syncFailed">Synchronisieren fehlgeschlagen</string>
     <string name="syncListGone">\"%1$s\" wurde auf dem Server gelöscht und ist nicht mehr geteilt</string>
-    <string name="syncInvalidCode">Das ist kein gültiger Teilen-Code</string>
+    <string name="syncInvalidCode">Das ist kein gültiger Teilen-Code oder Link</string>
     <string name="syncAlreadyJoined">Diese Liste ist schon auf diesem Gerät: \"%1$s\"</string>
-    <string name="syncJoinNotFound">Es gibt keine geteilte Liste mit diesem Code</string>
+    <string name="syncJoinNotFound">Keine geteilte Liste mit diesem Code oder Link. Codes laufen ab.</string>
+    <string name="syncTooManyAttempts">Zu viele falsche Codes. Versuche es in einer Minute erneut.</string>
 
 </resources>

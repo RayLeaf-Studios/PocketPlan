@@ -11,6 +11,7 @@ import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextWatcher
+import android.text.format.DateUtils
 import android.view.*
 import android.view.animation.AnimationUtils
 import android.view.inputmethod.InputMethodManager
@@ -471,7 +472,10 @@ class MultiShoppingFr : Fragment() {
         dialog.show()
     }
 
-    private fun dialogShareCode(listName: String, code: String) {
+    /**
+     * Shows the share code of a synced list, to be told to somebody, and offers to send a link to it.
+     */
+    private fun dialogShareCode(listName: String) {
         val binding = DialogShareCodeBinding.inflate(layoutInflater)
         val builder = AlertDialog.Builder(myActivity).setView(binding.root)
         val titleDialogBinding = TitleDialogBinding.inflate(layoutInflater)
@@ -479,8 +483,30 @@ class MultiShoppingFr : Fragment() {
         builder.setCustomTitle(titleDialogBinding.root)
         val dialog = builder.create()
 
-        binding.tvShareCode.text = code
+        fun setCopyEnabled(enabled: Boolean) {
+            binding.btnCopyShareCode.isEnabled = enabled
+            binding.btnCopyShareCode.alpha = if (enabled) 1f else 0.5f
+        }
+
+        setCopyEnabled(false)
+        binding.tvShareCode.text = "…"
+        ShoppingSync.loadShareCode(listName) { shareCode ->
+            if (!dialog.isShowing) return@loadShareCode
+            //without a code, a message says why, and the link can still be sent
+            binding.tvShareCode.text = shareCode?.formatted() ?: "–"
+            if (shareCode == null) return@loadShareCode
+            binding.tvShareCodeExpiry.text = getString(
+                R.string.shoppingShareCodeExpiry,
+                DateUtils.formatDateTime(
+                    myActivity, shareCode.expiresAt,
+                    DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_TIME
+                )
+            )
+            setCopyEnabled(true)
+        }
+
         binding.btnCopyShareCode.setOnClickListener {
+            val code = binding.tvShareCode.text
             val clipboard = myActivity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(
                 ClipData.newPlainText(getString(R.string.shoppingDialogShareCodeTitle), code)
@@ -491,9 +517,10 @@ class MultiShoppingFr : Fragment() {
             }
         }
         binding.btnSendShareCode.setOnClickListener {
+            val link = ShoppingSync.joinLink(listName) ?: return@setOnClickListener dialog.dismiss()
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, getString(R.string.shoppingShareCodeText, listName, code))
+                putExtra(Intent.EXTRA_TEXT, getString(R.string.shoppingShareCodeText, listName, link))
             }
             startActivity(Intent.createChooser(sendIntent, null))
             dialog.dismiss()
@@ -502,7 +529,7 @@ class MultiShoppingFr : Fragment() {
     }
 
     private fun dialogJoinList() {
-        //same layout as the dialog to add a list, with an input fitting a share code
+        //same layout as the dialog to add a list, with an input fitting a share code or a link
         val binding = DialogAddShoppingListBinding.inflate(layoutInflater)
         val builder = AlertDialog.Builder(myActivity).setView(binding.root)
         val titleDialogBinding = TitleDialogBinding.inflate(layoutInflater)
@@ -536,12 +563,12 @@ class MultiShoppingFr : Fragment() {
 
     private fun shareActiveList() {
         val fragment = activeShoppingFr
-        ShoppingSync.share(activeListName()) { code ->
-            if (code == null || view == null) return@share
+        ShoppingSync.share(activeListName()) { shared ->
+            if (!shared || view == null) return@share
             updateShoppingMenu()
             val name = MainActivity.shoppingListWrapper.nameOf(fragment.shoppingListInstance)
                 ?: return@share
-            dialogShareCode(name, code)
+            dialogShareCode(name)
         }
     }
 
@@ -565,7 +592,7 @@ class MultiShoppingFr : Fragment() {
 
             R.id.item_shopping_show_share_code -> {
                 val name = activeListName()
-                ShoppingSync.shareCode(name)?.let { dialogShareCode(name, it) }
+                if (ShoppingSync.isSynced(name)) dialogShareCode(name)
             }
 
             R.id.item_shopping_sync_now -> ShoppingSync.syncNow(activeListName())

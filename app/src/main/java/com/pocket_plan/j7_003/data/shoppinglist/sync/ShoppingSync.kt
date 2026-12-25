@@ -35,11 +35,9 @@ object ShoppingSync {
     /** Local copies of deleted items are dropped once they are older than the server's default retention. */
     private const val TOMBSTONE_KEEP_MS = 90L * 24 * 60 * 60 * 1000
 
-    private val LIST_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
-
     enum class Message {
         CONNECTED, SYNCED, NO_SERVER, INVALID_URL, NOT_REACHABLE, UNAUTHORIZED, NOT_POCKET_SYNC, FAILED,
-        LIST_GONE, INVALID_CODE, ALREADY_JOINED, JOIN_NOT_FOUND,
+        LIST_GONE, INVALID_CODE, ALREADY_JOINED, JOIN_NOT_FOUND, TOO_MANY_ATTEMPTS,
     }
 
     /** Implemented by the shopping screen to show what a sync changed. */
@@ -201,8 +199,8 @@ object ShoppingSync {
 
     fun isSynced(localName: String): Boolean = byLocalName(localName) != null
 
-    /** The list id, which is what another device needs to join the list. */
-    fun shareCode(localName: String): String? = byLocalName(localName)?.listId
+    /** A link with which another device can join the list, or `null` if it is not synced. */
+    fun joinLink(localName: String): String? = byLocalName(localName)?.let { api()?.joinLink(it.listId) }
 
     // ---------------------------------------------------------------------------------------------
     // Hooks for local changes
@@ -314,25 +312,25 @@ object ShoppingSync {
     /**
      * Shares a local list: creates it on the server and starts syncing it.
      *
-     * @param onDone Gets the share code, or `null` if sharing failed (a message was shown then).
+     * @param onDone Gets whether the list is shared now. If sharing failed, a message was shown.
      */
-    fun share(localName: String, onDone: (String?) -> Unit) {
+    fun share(localName: String, onDone: (Boolean) -> Unit) {
         val wrapper = wrapper
         val clock = clock
         val list = wrapper?.getListByName(localName)
-        if (wrapper == null || clock == null || list == null) return onDone(null)
-        byLocalName(localName)?.let { return onDone(it.listId) }
-        if (sharing != null) return onDone(null)
-        val api = api() ?: return onDone(null).also { message(Message.NO_SERVER, localName) }
+        if (wrapper == null || clock == null || list == null) return onDone(false)
+        if (isSynced(localName)) return onDone(true)
+        if (sharing != null) return onDone(false)
+        val api = api() ?: return onDone(false).also { message(Message.NO_SERVER, localName) }
 
         val state = SyncListMapper.createState(SyncListMapper.newId(), localName, list, clock::next)
         wrapper.save() // keeps the new item ids
         persist()
 
         sharing = list
-        sendShare(api, state, list, attempt = 1) { code ->
+        sendShare(api, state, list, attempt = 1) { shared ->
             sharing = null
-            onDone(code)
+            onDone(shared)
         }
     }
 
@@ -341,7 +339,7 @@ object ShoppingSync {
         state: SyncedList,
         list: ShoppingList,
         attempt: Int,
-        onDone: (String?) -> Unit
+        onDone: (Boolean) -> Unit
     ) {
         val sent = Sent.of(state)
         val body = NewShoppingListDto(
@@ -353,7 +351,7 @@ object ShoppingSync {
         execute({ api.shareList(state.listId, body) }) { result, t0, t1 ->
             val wrapper = wrapper
             val localName = wrapper?.nameOf(list)
-            if (wrapper == null || localName == null) return@execute onDone(null)
+            if (wrapper == null || localName == null) return@execute onDone(false)
 
             when (result) {
                 is Result.Success -> {
@@ -374,7 +372,7 @@ object ShoppingSync {
                     if (applied.contentChanged || reconciled.duplicates) projectAndNotify(state)
                     if (state.hasChanges()) scheduleSync(state.listId)
                     notifySyncStateChanged()
-                    onDone(state.listId)
+                    onDone(true)
                 }
 
                 is Result.Failure -> {
@@ -393,35 +391,86 @@ object ShoppingSync {
                     }
                     if (!retry) {
                         reportFailure(result, userInitiated = true, localName)
-                        onDone(null)
+                        onDone(false)
                     }
                 }
 
                 is Result.NetworkError -> {
                     Log.w(TAG, "Sharing failed", result.cause)
                     message(Message.NOT_REACHABLE, localName)
-                    onDone(null)
+                    onDone(false)
                 }
 
                 is Result.InvalidResponse -> {
                     Log.w(TAG, "Invalid answer to share", result.cause)
                     message(Message.NOT_POCKET_SYNC, localName)
-                    onDone(null)
+                    onDone(false)
                 }
             }
         }
     }
 
     /**
+     * Gets the code people can tell each other to join a synced list. Codes expire, so this has to be
+     * called whenever one is shown.
+     *
+     * @param onDone Gets the code, or `null` if there is none (a message was shown then).
+     */
+    fun loadShareCode(localName: String, onDone: (ShareCode?) -> Unit) {
+        val state = byLocalName(localName) ?: return onDone(null)
+        val api = api() ?: return onDone(null).also { message(Message.NO_SERVER, localName) }
+
+        execute({ api.getShareCode(state.listId) }) { result, _, _ ->
+            when (result) {
+                is Result.Success -> return@execute onDone(result.body)
+
+                is Result.Failure -> {
+                    if (result.isError(404, "LIST_NOT_FOUND")) {
+                        // deleted on the server, which a sync handles
+                        sync(state.listId, userInitiated = true)
+                    } else {
+                        reportFailure(result, userInitiated = true, state.localName)
+                    }
+                }
+
+                is Result.NetworkError -> {
+                    Log.w(TAG, "Getting a share code failed", result.cause)
+                    message(Message.NOT_REACHABLE, state.localName)
+                }
+
+                is Result.InvalidResponse -> {
+                    Log.w(TAG, "Invalid answer to the request for a share code", result.cause)
+                    message(Message.NOT_POCKET_SYNC, state.localName)
+                }
+            }
+            onDone(null)
+        }
+    }
+
+    /**
      * Joins a list another device shared: fetches it and adds it as a new local list.
      *
+     * @param input What the user entered, see [JoinTarget.parse].
      * @param onDone Gets the name of the new local list, or `null` if joining failed (a message was
      * shown then).
      */
-    fun join(code: String, onDone: (String?) -> Unit) {
-        // accepts the bare code as well as the whole message it was sent in
-        val listId = LIST_ID.find(code.lowercase())?.value
-            ?: return onDone(null).also { message(Message.INVALID_CODE, null) }
+    fun join(input: String, onDone: (String?) -> Unit) {
+        when (val target = JoinTarget.parse(input)) {
+            is JoinTarget.ByListId -> joinById(target.listId, onDone)
+            is JoinTarget.ByShareCode -> joinByCode(target.digits, onDone)
+            null -> onDone(null).also { message(Message.INVALID_CODE, null) }
+        }
+    }
+
+    private fun joinByCode(digits: String, onDone: (String?) -> Unit) {
+        val api = api() ?: return onDone(null).also { message(Message.NO_SERVER, null) }
+
+        execute({ api.findListId(digits) }) { result, _, _ ->
+            if (result is Result.Success) joinById(result.body, onDone) else reportJoinFailure(result, onDone)
+        }
+    }
+
+    private fun joinById(listId: String, onDone: (String?) -> Unit) {
         lists[listId]?.let { return onDone(null).also { _ -> message(Message.ALREADY_JOINED, it.localName) } }
         val api = api() ?: return onDone(null).also { message(Message.NO_SERVER, null) }
 
@@ -451,28 +500,35 @@ object ShoppingSync {
                     onDone(localName)
                 }
 
-                is Result.Failure -> {
-                    if (result.isError(404, "LIST_NOT_FOUND")) {
-                        message(Message.JOIN_NOT_FOUND, null)
-                    } else {
-                        reportFailure(result, userInitiated = true, null)
-                    }
-                    onDone(null)
-                }
-
-                is Result.NetworkError -> {
-                    Log.w(TAG, "Joining failed", result.cause)
-                    message(Message.NOT_REACHABLE, null)
-                    onDone(null)
-                }
-
-                is Result.InvalidResponse -> {
-                    Log.w(TAG, "Invalid answer to join", result.cause)
-                    message(Message.NOT_POCKET_SYNC, null)
-                    onDone(null)
-                }
+                else -> reportJoinFailure(result, onDone)
             }
         }
+    }
+
+    private fun reportJoinFailure(result: Result<*>, onDone: (String?) -> Unit) {
+        when (result) {
+            is Result.Success -> Unit
+
+            is Result.Failure -> when {
+                result.isError(404, "LIST_NOT_FOUND") || result.isError(404, "SHARE_CODE_NOT_FOUND") ->
+                    message(Message.JOIN_NOT_FOUND, null)
+
+                result.isError(429, "TOO_MANY_ATTEMPTS") -> message(Message.TOO_MANY_ATTEMPTS, null)
+
+                else -> reportFailure(result, userInitiated = true, null)
+            }
+
+            is Result.NetworkError -> {
+                Log.w(TAG, "Joining failed", result.cause)
+                message(Message.NOT_REACHABLE, null)
+            }
+
+            is Result.InvalidResponse -> {
+                Log.w(TAG, "Invalid answer to join", result.cause)
+                message(Message.NOT_POCKET_SYNC, null)
+            }
+        }
+        onDone(null)
     }
 
     /**

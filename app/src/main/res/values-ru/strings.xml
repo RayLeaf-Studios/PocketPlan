@@ -318,13 +318,14 @@
     <string name="shoppingOptionShowShareCode">Показать код доступа</string>
     <string name="shoppingOptionStopSync">Отключить общий доступ на этом устройстве</string>
     <string name="shoppingDialogShareCodeTitle">Код доступа</string>
-    <string name="shoppingShareCodeHint">Любой, у кого есть этот код, может просматривать и изменять этот список. На другом устройстве выберите \"Присоединиться к общему списку\" и введите код.</string>
-    <string name="shoppingShareCodeCopy">Копировать</string>
-    <string name="shoppingShareCodeSend">Отправить</string>
+    <string name="shoppingShareCodeHint">Сообщите этот код другим. Они вводят его в разделе \"Присоединиться к общему списку\". Любой, у кого есть код или ссылка, может просматривать и изменять этот список.</string>
+    <string name="shoppingShareCodeExpiry">Действует до: %1$s</string>
+    <string name="shoppingShareCodeCopy">Копировать код</string>
+    <string name="shoppingShareCodeSend">Отправить ссылку</string>
     <string name="shoppingShareCodeCopied">Код скопирован</string>
-    <string name="shoppingShareCodeText">Присоединяйся к моему списку покупок \"%1$s\" в PocketPlan с помощью этого кода: %2$s</string>
+    <string name="shoppingShareCodeText">Присоединяйся к моему списку покупок \"%1$s\". Открой эту ссылку в браузере или вставь её в PocketPlan в разделе \"Присоединиться к общему списку\": %2$s</string>
     <string name="shoppingDialogJoinTitle">Присоединиться к общему списку</string>
-    <string name="shoppingJoinCodeHint">Код доступа</string>
+    <string name="shoppingJoinCodeHint">Код доступа или ссылка</string>
     <string name="shoppingJoinButton">Присоединиться</string>
     <string name="shoppingDialogStopSyncTitle">Отключить общий доступ?</string>
     <string name="shoppingStopSyncHint">Список останется на этом устройстве, но изменения больше не будут передаваться на другие устройства и обратно.</string>
@@ -340,8 +341,9 @@
     <string name="syncNotPocketSync">По этому адресу не отвечает сервер PocketSync</string>
     <string name="syncFailed">Ошибка синхронизации</string>
     <string name="syncListGone">Список \"%1$s\" удалён на сервере и больше не является общим</string>
-    <string name="syncInvalidCode">Недействительный код доступа</string>
+    <string name="syncInvalidCode">Недействительный код доступа или ссылка</string>
     <string name="syncAlreadyJoined">Этот список уже есть на этом устройстве: \"%1$s\"</string>
-    <string name="syncJoinNotFound">Общего списка с таким кодом не существует</string>
+    <string name="syncJoinNotFound">Нет общего списка с таким кодом или ссылкой. Срок действия кодов ограничен.</string>
+    <string name="syncTooManyAttempts">Слишком много неверных кодов. Повторите попытку через минуту.</string>
 
 </resources>

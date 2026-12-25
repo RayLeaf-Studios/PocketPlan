@@ -19,5 +19,6 @@ object SyncMessages {
         Message.INVALID_CODE -> context.getString(R.string.syncInvalidCode)
         Message.ALREADY_JOINED -> context.getString(R.string.syncAlreadyJoined, listName ?: "")
         Message.JOIN_NOT_FOUND -> context.getString(R.string.syncJoinNotFound)
+        Message.TOO_MANY_ATTEMPTS -> context.getString(R.string.syncTooManyAttempts)
     }
 }
