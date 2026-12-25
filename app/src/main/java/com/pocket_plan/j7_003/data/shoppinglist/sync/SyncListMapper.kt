@@ -130,9 +130,9 @@ object SyncListMapper {
         val markers = LinkedHashMap<String, ShoppingItem>()
         val completedBefore = HashSet<String>()
         list.forEach { category ->
-            category.second.firstOrNull()?.let { markers.putIfAbsent(category.first, it) }
+            category.second.firstOrNull()?.let { markers.getOrPut(category.first) { it } }
             if (list.areAllChecked(category.first)) completedBefore.add(category.first)
-            category.second.drop(1).forEach { item -> item.id?.let { existingItems.putIfAbsent(it, item) } }
+            category.second.drop(1).forEach { item -> item.id?.let { existingItems.getOrPut(it) { item } } }
         }
 
         val visible = state.items.values

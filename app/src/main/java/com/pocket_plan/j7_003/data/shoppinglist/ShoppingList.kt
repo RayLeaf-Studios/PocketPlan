@@ -455,7 +455,7 @@ class ShoppingList(private var wrapper: ShoppingListWrapper?) :
 
         if (categoryOrder != null) {
             val rank = HashMap<String, Int>()
-            categoryOrder.forEachIndexed { index, tag -> rank.putIfAbsent(tag, index) }
+            categoryOrder.forEachIndexed { index, tag -> rank.getOrPut(tag) { index } }
             this.forEachIndexed { index, category ->
                 category.second[0].amount =
                     (rank[category.first] ?: (categoryOrder.size + index)).toString()
